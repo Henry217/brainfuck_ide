@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BrainFuck IDE</title>
-<meta name="claude:search" content="一个在浏览器里运行的 BrainFuck 集成开发环境：带语法高亮的代码编辑器、断点与单步调试器、内存纸带可视化、输入输出终端和多文件管理。界面采用科技蓝配色与毛玻璃效果，支持深色模式。也叫 BF 解释器、Brainfuck playground、esolang IDE。">
+<meta name="claude:search" content="A BrainFuck IDE that runs in the browser: syntax-highlighting editor, debugger with breakpoints and stepping, memory tape view, input/output terminal and multiple files. Light and dark themes, English and Chinese interface. BF interpreter, Brainfuck playground, esolang IDE.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
@@ -233,90 +233,90 @@ h3{font-size:16px;margin:14px 0 6px}
 <header>
  <div class="logo"><b>[&gt;]</b><span>BrainFuck IDE</span></div>
  <div id="tabs" role="tablist"></div>
- <button id="newTab" title="新建文件" aria-label="新建文件"><svg class="i"><use href="#i-plus"/></svg></button>
- <button class="hbtn" id="helpBtn" title="帮助与快捷键"><svg class="i"><use href="#i-help"/></svg><span class="lbl">帮助</span></button>
+ <button id="newTab" title="New file" aria-label="New file"><svg class="i"><use href="#i-plus"/></svg></button>
+ <button class="hbtn" id="helpBtn" title="Help and shortcuts"><svg class="i"><use href="#i-help"/></svg><span class="lbl">Help</span></button>
 </header>
 
 <div id="bar">
- <button class="btn pri" id="bRun" title="运行 / 继续 (Ctrl+Enter, F8)"><svg class="i"><use href="#i-play"/></svg><span id="runLbl">运行</span></button>
- <button class="btn" id="bStep" title="单步 (F10)"><svg class="i"><use href="#i-step"/></svg><span class="lbl">单步</span></button>
- <button class="btn" id="bOver" title="跳过循环 (F11)"><svg class="i"><use href="#i-over"/></svg><span class="lbl">跳过循环</span></button>
- <button class="btn" id="bCursor" title="运行到光标 (Ctrl+F10)"><svg class="i"><use href="#i-cursor"/></svg><span class="lbl">到光标</span></button>
- <button class="btn ic" id="bPause" title="暂停 (F6)" aria-label="暂停"><svg class="i"><use href="#i-pause"/></svg></button>
- <button class="btn ic" id="bStop" title="停止 (Shift+F5)" aria-label="停止"><svg class="i"><use href="#i-stop"/></svg></button>
+ <button class="btn pri" id="bRun" title="Run / Continue (Ctrl+Enter, F8)"><svg class="i"><use href="#i-play"/></svg><span id="runLbl">Run</span></button>
+ <button class="btn" id="bStep" title="Step (F10)"><svg class="i"><use href="#i-step"/></svg><span class="lbl">Step</span></button>
+ <button class="btn" id="bOver" title="Step over loop (F11)"><svg class="i"><use href="#i-over"/></svg><span class="lbl">Step over</span></button>
+ <button class="btn" id="bCursor" title="Run to cursor (Ctrl+F10)"><svg class="i"><use href="#i-cursor"/></svg><span class="lbl">To cursor</span></button>
+ <button class="btn ic" id="bPause" title="Pause (F6)" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button>
+ <button class="btn ic" id="bStop" title="Stop (Shift+F5)" aria-label="Stop"><svg class="i"><use href="#i-stop"/></svg></button>
  <span class="sep"></span>
- <select class="btn" id="speed" title="执行速度" aria-label="执行速度">
-  <option value="0">全速</option><option value="2000">2000 步/秒</option><option value="300">300 步/秒</option><option value="60">60 步/秒</option><option value="15">15 步/秒</option><option value="4">4 步/秒</option>
+ <select class="btn" id="speed" title="Execution speed" aria-label="Execution speed">
+  <option value="0">Full speed</option><option value="2000">2000 steps/s</option><option value="300">300 steps/s</option><option value="60">60 steps/s</option><option value="15">15 steps/s</option><option value="4">4 steps/s</option>
  </select>
  <span class="sep desk"></span>
- <button class="btn desk" id="bComp" title="编译为 EXE (F7)"><svg class="i"><use href="#i-cpu"/></svg><span class="lbl">编译</span></button>
- <button class="btn desk" id="bCompRun" title="编译并运行 (Ctrl+F5)"><svg class="i"><use href="#i-bolt"/></svg><span class="lbl">编译并运行</span></button>
+ <button class="btn desk" id="bComp" title="Compile to EXE (F7)"><svg class="i"><use href="#i-cpu"/></svg><span class="lbl">Compile</span></button>
+ <button class="btn desk" id="bCompRun" title="Compile and run (Ctrl+F5)"><svg class="i"><use href="#i-bolt"/></svg><span class="lbl">Compile and run</span></button>
  <span class="grow"></span>
- <div class="menu"><button class="btn" id="exBtn"><svg class="i"><use href="#i-book"/></svg><span class="lbl">示例</span></button><div class="pop r" id="exPop"></div></div>
- <div class="menu"><button class="btn" id="toolBtn"><svg class="i"><use href="#i-tool"/></svg><span class="lbl">工具</span></button>
+ <div class="menu"><button class="btn" id="exBtn"><svg class="i"><use href="#i-book"/></svg><span class="lbl">Examples</span></button><div class="pop r" id="exPop"></div></div>
+ <div class="menu"><button class="btn" id="toolBtn"><svg class="i"><use href="#i-tool"/></svg><span class="lbl">Tools</span></button>
   <div class="pop r" id="toolPop">
-   <button data-t="gen">文本转 BrainFuck<small>把任意文字（含中文）生成为 BF 代码</small></button>
-   <button data-t="fmt">整理格式<small>按循环层级缩进，移除注释</small></button>
-   <button data-t="min">压缩代码<small>只保留 8 个指令字符</small></button>
-   <button data-t="exp">导出为 C / JavaScript / Python<small>把程序翻译成其他语言</small></button>
-   <button data-t="asm" class="desk">查看生成的汇编<small>bfc 输出的 x86-64 汇编代码</small></button>
-   <button data-t="csrc" class="desk">查看生成的 C 代码<small>bfc 的 C 后端输出</small></button>
-   <button data-t="console" class="desk">编译并在新控制台运行<small>在独立的命令行窗口里交互运行</small></button>
-   <button data-t="open">打开本地文件<small>读取 .b / .bf / .txt</small></button>
-   <button data-t="copy">复制全部代码<small>复制当前文件到剪贴板</small></button>
+   <button data-t="gen">Text to BrainFuck<small>Generate BF code that prints any text</small></button>
+   <button data-t="fmt">Format code<small>Indent by loop depth and remove comments</small></button>
+   <button data-t="min">Minify code<small>Keep only the 8 instruction characters</small></button>
+   <button data-t="exp">Export to C / JavaScript / Python<small>Translate the program to another language</small></button>
+   <button data-t="asm" class="desk">View generated assembly<small>x86-64 assembly produced by bfc</small></button>
+   <button data-t="csrc" class="desk">View generated C code<small>Output of the bfc C backend</small></button>
+   <button data-t="console" class="desk">Compile and run in a new console<small>Run interactively in its own console window</small></button>
+   <button data-t="open">Open a local file<small>Reads .b / .bf / .txt</small></button>
+   <button data-t="copy">Copy all code<small>Copy the current file to the clipboard</small></button>
   </div></div>
- <button class="btn ic" id="setBtn" title="设置" aria-label="设置"><svg class="i"><use href="#i-gear"/></svg></button>
+ <button class="btn ic" id="setBtn" title="Settings" aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
  <input type="file" id="fileIn" accept=".b,.bf,.txt,text/plain" hidden>
 </div>
 
 <main>
  <section id="edWrap">
   <div class="ed">
-   <div class="gut" id="gut" title="点击行号设置断点"><div id="gutIn"></div></div>
+   <div class="gut" id="gut" title="Click a line number to set a breakpoint"><div id="gutIn"></div></div>
    <div class="code">
     <pre id="hl" aria-hidden="true"><code id="hlc"></code></pre>
-    <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="代码编辑器"></textarea>
+    <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Code editor"></textarea>
    </div>
   </div>
   <div id="status">
-   <span id="stMode"><i></i><span id="stModeT">就绪</span></span>
-   <span id="stPos">行 1，列 1</span>
-   <span id="stCmd">0 条指令</span>
-   <span id="stBr" class="okb">括号匹配</span>
+   <span id="stMode"><i></i><span id="stModeT">Ready</span></span>
+   <span id="stPos">Ln 1, Col 1</span>
+   <span id="stCmd">0 instructions</span>
+   <span id="stBr" class="okb">Brackets balanced</span>
    <span class="grow"></span>
    <span id="stMsg"></span>
-   <span id="stCc" class="desk" title="编译器状态，点击打开设置">bfc</span>
+   <span id="stCc" class="desk" title="Compiler status, click to open settings">bfc</span>
   </div>
  </section>
 
  <aside>
   <div id="stats">
-   <div><small>已执行步数</small><b id="sSteps">0</b></div>
-   <div><small>指针</small><b id="sPtr">0</b></div>
-   <div><small>当前值</small><b id="sVal">0</b></div>
-   <div><small>耗时</small><b id="sTime">0 ms</b></div>
+   <div><small>Steps</small><b id="sSteps">0</b></div>
+   <div><small>Pointer</small><b id="sPtr">0</b></div>
+   <div><small>Value</small><b id="sVal">0</b></div>
+   <div><small>Time</small><b id="sTime">0 ms</b></div>
   </div>
   <div class="sec" id="memSec">
-   <div class="sh">内存纸带<span class="grow"></span>
-    <div class="seg" id="memFmt"><button data-f="dec" class="on">十进制</button><button data-f="hex">十六进制</button></div>
+   <div class="sh">Memory tape<span class="grow"></span>
+    <div class="seg" id="memFmt"><button data-f="dec" class="on">Dec</button><button data-f="hex">Hex</button></div>
    </div>
    <div id="mem"></div>
   </div>
   <div class="sec" id="ioSec">
-   <div class="sh">输入<span class="grow"></span><span style="font-weight:500;color:var(--mut);font-size:13px">读完后：<span id="eofLbl">在终端询问</span></span></div>
-   <textarea id="inp" spellcheck="false" placeholder="程序通过 , 读取这里的内容"></textarea>
-   <div class="sh">输出<span class="grow"></span>
-    <div class="seg" id="outFmt"><button data-f="txt" class="on">文本</button><button data-f="hex">字节</button></div>
-    <button class="mini" id="cpOut" title="复制输出"><svg class="i" style="width:15px;height:15px"><use href="#i-copy"/></svg>复制</button>
-    <button class="mini" id="clrOut" title="清空输出"><svg class="i" style="width:15px;height:15px"><use href="#i-trash"/></svg></button>
+   <div class="sh">Input<span class="grow"></span><span style="font-weight:500;color:var(--mut);font-size:13px">At end: <span id="eofLbl">ask in terminal</span></span></div>
+   <textarea id="inp" spellcheck="false" placeholder="The program reads this with ,"></textarea>
+   <div class="sh">Output<span class="grow"></span>
+    <div class="seg" id="outFmt"><button data-f="txt" class="on">Text</button><button data-f="hex">Bytes</button></div>
+    <button class="mini" id="cpOut" title="Copy output"><svg class="i" style="width:15px;height:15px"><use href="#i-copy"/></svg>Copy</button>
+    <button class="mini" id="clrOut" title="Clear output"><svg class="i" style="width:15px;height:15px"><use href="#i-trash"/></svg></button>
    </div>
-   <div id="term"><span id="termOut"><span class="empty">点击“运行”，程序输出会出现在这里。</span></span><div id="tin"><span>›</span><input id="tinIn" autocomplete="off" spellcheck="false" aria-label="程序输入"></div></div>
+   <div id="term"><span id="termOut"><span class="empty">Click “Run” to see the program output here.</span></span><div id="tin"><span>›</span><input id="tinIn" autocomplete="off" spellcheck="false" aria-label="Program input"></div></div>
   </div>
  </aside>
 </main>
 
-<div id="modal"><div class="dlg"><h2><span id="mTitle"></span><button class="btn ic" id="mClose" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></h2><div class="dbody" id="mBody"></div><div class="dfoot" id="mFoot"></div></div></div>
-<div id="cellEd"><span id="cellEdL" style="font:600 13px var(--mono)"></span><input id="cellEdIn" type="number" aria-label="单元值"><button class="btn pri" id="cellEdOk" style="height:36px">设定</button></div>
+<div id="modal"><div class="dlg"><h2><span id="mTitle"></span><button class="btn ic" id="mClose" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></h2><div class="dbody" id="mBody"></div><div class="dfoot" id="mFoot"></div></div></div>
+<div id="cellEd"><span id="cellEdL" style="font:600 13px var(--mono)"></span><input id="cellEdIn" type="number" aria-label="Cell value"><button class="btn pri" id="cellEdOk" style="height:36px">Set</button></div>
 <div id="toast"></div>
 
 <!-- ENGINE START -->
@@ -339,11 +339,11 @@ const BF = (() => {
     if((src[i+1]==='-'||src[i+1]==='+')&&src[i+2]===']'){push(CLR,0,i,i+2);i+=2}
     else stack.push(push(JZ,-1,i,i));
    }else if(c===']'){
-    if(!stack.length){errors.push({pos:i,msg:'多余的 ]，没有对应的 ['});continue}
+    if(!stack.length){errors.push({pos:i,msg:'Unmatched ]'});continue}
     const o=stack.pop();const k=push(JNZ,o,i,i);a[o]=k;
    }
   }
-  for(const o of stack)errors.push({pos:s[o],msg:'[ 没有对应的 ]'});
+  for(const o of stack)errors.push({pos:s[o],msg:'Unmatched ['});
   errors.sort((x,y)=>x.pos-y.pos);
   return {t:Uint8Array.from(t),a:Int32Array.from(a),s:Int32Array.from(s),e:Int32Array.from(e),ln:Int32Array.from(ln),n:t.length,lines:line+1,errors};
  }
@@ -362,11 +362,11 @@ const BF = (() => {
    switch(t[ip]){
     case 0:
      if(wrapV)mem[p]+=a[ip];
-     else{const v=mem[p]+a[ip];if(v<0||v>max){vm.err=v<0?'数值下溢：单元 '+p+' 的值小于 0':'数值溢出：单元 '+p+' 的值超过 '+max;reason='error';break run}mem[p]=v}
+     else{const v=mem[p]+a[ip];if(v<0||v>max){vm.err=v<0?['Value underflow: cell {0} went below 0',p]:['Value overflow: cell {0} went above {1}',p,max];reason='error';break run}mem[p]=v}
      break;
     case 1:
      p+=a[ip];
-     if(p<0||p>=len){if(wrapP)p=((p%len)+len)%len;else{vm.err='指针越界：移动到了 '+p+'（纸带范围 0–'+(len-1)+'）';p-=a[ip];reason='error';break run}}
+     if(p<0||p>=len){if(wrapP)p=((p%len)+len)%len;else{vm.err=['Pointer out of range: moved to {0} (tape is 0–{1})',p,len-1];p-=a[ip];reason='error';break run}}
      if(p>maxP)maxP=p;
      break;
     case 2: out.push(mem[p]);break;
@@ -439,7 +439,7 @@ const BF = (() => {
   }
   if(lang==='py'&&!o)o='    pass\n';
   if(lang==='c')return `#include <stdio.h>\n#include <stdint.h>\n\nstatic ${ty} tape[${cfg.tape}];\n\nint main(void) {\n  ${ty} *p = tape;\n${o}  return 0;\n}\n`;
-  if(lang==='js')return `// Node.js：echo "输入" | node prog.js\nconst m = new ${cfg.bits===8?'Uint8Array':cfg.bits===16?'Uint16Array':'Uint32Array'}(${cfg.tape});\nconst inp = [...require('fs').readFileSync(0)];\nconst out = [];\nlet p = 0;\n{\n${o}}\nprocess.stdout.write(Buffer.from(out));\n`;
+  if(lang==='js')return `// Node.js: echo "input" | node prog.js\nconst m = new ${cfg.bits===8?'Uint8Array':cfg.bits===16?'Uint16Array':'Uint32Array'}(${cfg.tape});\nconst inp = [...require('fs').readFileSync(0)];\nconst out = [];\nlet p = 0;\n{\n${o}}\nprocess.stdout.write(Buffer.from(out));\n`;
   return `import sys\n\nm = [0] * ${cfg.tape}\np = 0\n_in = sys.stdin.buffer.read()\n_ip = 0\n\ndef inp():\n    global _ip\n    if _ip < len(_in):\n        _ip += 1\n        return _in[_ip - 1]\n    return 0\n\ndef out(v):\n    sys.stdout.buffer.write(bytes([v & 0xFF]))\n\nif True:\n${o}sys.stdout.flush()\n`;
  }
  return {compile,makeVM,exec,gen,minify,format,transpile};
@@ -456,8 +456,297 @@ const enc=new TextEncoder();
 const D=window.bfDesk||null;if(D)document.body.classList.add('isdesk');
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+/* ---------- language ---------- */
+// English is the source text; this maps it to Simplified Chinese.
+const ZH={
+ 'Unmatched ]':'多余的 ]，没有对应的 [',
+ 'Unmatched [':'[ 没有对应的 ]',
+ 'Value underflow: cell {0} went below 0':'数值下溢：单元 {0} 的值小于 0',
+ 'Value overflow: cell {0} went above {1}':'数值溢出：单元 {0} 的值超过 {1}',
+ 'Pointer out of range: moved to {0} (tape is 0–{1})':'指针越界：移动到了 {0}（纸带范围 0–{1}）',
+ 'Ln {0}, Col {1}':'行 {0}，列 {1}',
+ 'Bracket errors: {0}':'{0} 处括号错误',
+ '{0} instructions':'{0} 条指令',
+ 'Close':'关闭',
+ 'Untitled {0}.bf':'未命名 {0}.bf',
+ '“{0}” has content that cannot be recovered after closing. Close it?':'“{0}”有内容，关闭后无法恢复。确定关闭吗？',
+ 'Line {0}: {1}':'第 {0} 行：{1}',
+ '… showing the last 3000 only':'… 仅显示最后 3000 个',
+ 'Runtime error: {0}':'运行错误：{0}',
+ '— Finished: {0} steps in {1} —':'— 程序结束：{0} 步，用时 {1} —',
+ 'Done: {0} steps':'完成：{0} 步',
+ 'Generated by Text to BrainFuck, prints: {0}':'由“文本转 BrainFuck”生成，输出：{0}',
+ 'Found {0} ({1})':'找到 {0}（{1}）',
+ '; bfc.exe is missing too':'；bfc.exe 也缺失',
+ 'Using {0} ({1})':'当前使用 {0}（{1}）',
+ 'Looking for gcc…':'正在检测 gcc…',
+ 'Found gcc {0}':'已找到 gcc {0}',
+ 'Cannot open {0}':'无法打开：{0}',
+ 'Save failed: {0}':'保存失败：{0}',
+ 'Saved to {0}':'已保存到 {0}',
+ 'Saved as UTF-8: some characters do not fit the original encoding':'已改存为 UTF-8：原编码无法表示部分字符',
+ 'Compiled in {0}':'编译完成，用时 {0}',
+ 'C code generated by bfc':'bfc 生成的 C 代码',
+ 'Assembly generated by bfc':'bfc 生成的汇编代码',
+ '{0} lines in {1}':'{0} 行，用时 {1}',
+ '… truncated; save it to a file to get everything':'… 已截断，完整内容请另存为文件',
+ 'Compiled: {0}\n{1} KB in {2}':'编译成功：{0}\n大小 {1} KB，用时 {2}',
+ 'Compiled in {0}; running in a new console window':'编译完成（{0}），已在新控制台窗口中运行',
+ 'Compiled in {0}; starting':'编译完成（{0}），开始运行',
+ 'Cannot run: {0}':'无法运行：{0}',
+ '— Finished: exit code {0} in {1} —':'— 程序结束：退出代码 {0}，用时 {1} —',
+ 'Install <a href="https://www.msys2.org/">MSYS2</a>, then run <code>pacman -S mingw-w64-ucrt-x86_64-gcc</code>':'安装 <a href="https://www.msys2.org/">MSYS2</a>，然后运行 <code>pacman -S mingw-w64-ucrt-x86_64-gcc</code>',
+ 'Compiled EXEs use 8-bit wrapping cells and a tape of about 4 million cells, leave the cell unchanged at end of input, and ignore \r in the input. This may differ from the interpreter settings. Compiling requires gcc (MinGW-w64).':'编译出的 EXE 使用 8 位回绕单元、约 400 万格纸带，读到输入末尾时保持单元不变，并会忽略输入里的 \r。这和解释器的设置可能不同。编译需要电脑上装有 gcc（MinGW-w64）。',
+ 'Install WinLibs with winget: run <code>winget install BrechtSanders.WinLibs.POSIX.UCRT</code> in a terminal':'用 winget 安装 WinLibs：在终端运行 <code>winget install BrechtSanders.WinLibs.POSIX.UCRT</code>',
+ 'Then detect it again. If gcc is not in PATH, set the location of <code>gcc.exe</code> in Settings. The interpreter and debugger work without it.':'安装后重新检测即可。如果 gcc 不在 PATH 里，可以在设置中直接指定 <code>gcc.exe</code> 的位置。解释器调试不受影响。',
+ 'A BrainFuck IDE with a debugger, a built-in interpreter and the bfc optimizing compiler, which turns programs into native Windows EXE files.':'一个带调试器的 BrainFuck 集成开发环境，内置解释器，并集成 bfc 优化编译器，可以把程序编译成原生 Windows EXE。',
+ 'bfc translates BrainFuck to x86-64 assembly, then calls gcc to assemble and link the EXE. gcc was not found on this computer.':'bfc 会把 BrainFuck 翻译成 x86-64 汇编，再调用 gcc 汇编和链接成 EXE。这台电脑上没有找到 gcc。',
+ 'Download an archive from <a href="https://winlibs.com/">winlibs.com</a> and extract it':'从 <a href="https://winlibs.com/">winlibs.com</a> 下载压缩包并解压',
+ 'All other characters are comments. With the option enabled in Settings, <code class="c-h">#</code> pauses the program there.':'其余字符都是注释。开启设置里的选项后，<code class="c-h">#</code> 会让程序在此处暂停。',
+ '— Native program running: type below, Ctrl+D ends input —':'— 原生程序运行中：可在下方输入，Ctrl+D 结束输入 —',
+ 'Click a line number to set a breakpoint. While paused, click a memory cell to change its value. ':'点击行号设置断点；暂停时点击内存单元可以直接修改它的值。',
+ 'Export to C / JavaScript / Python':'导出为 C / JavaScript / Python',
+ 'An installed monospace font, such as Cascadia Code':'已安装的等宽字体，例如 Cascadia Code',
+ 'Run / Continue (Ctrl+Enter, F8)':'运行 / 继续 (Ctrl+Enter, F8)',
+ 'Files not saved to disk are kept too and restored next time.':'未保存到磁盘的文件也会自动保留，下次打开时恢复。',
+ 'Generated from UTF-8 bytes, for 8-bit cells.':'按 UTF-8 字节生成，适用于 8 位单元。',
+ 'Leave empty to search PATH and common locations':'留空则自动查找 PATH 和常见安装位置',
+ 'Generate BF code that prints any text':'把任意文字（含中文）生成为 BF 代码',
+ 'x86-64 assembly produced by bfc':'bfc 输出的 x86-64 汇编代码',
+ 'Reads .b / .bf / .txt':'读取 .b / .bf / .txt',
+ 'Click “Run” to see the program output here.':'点击“运行”，程序输出会出现在这里。',
+ 'If the cell is 0, jump past the matching ]':'若当前单元为 0，跳到对应 ] 之后',
+ 'Code, files and settings are stored in this browser.':'代码、文件和设置都保存在本浏览器中。',
+ 'bfc.exe not found, please reinstall':'找不到 bfc.exe，请重新安装',
+ 'Run to cursor (Ctrl+F10)':'运行到光标 (Ctrl+F10)',
+ 'Updated, press Ctrl+Z to undo':'已更新，可用 Ctrl+Z 撤销',
+ 'Ctrl + D (in the terminal input)':'Ctrl + D（在终端输入时）',
+ 'About BrainFuck IDE':'关于 BrainFuck IDE',
+ 'Compile and run (Ctrl+F5)':'编译并运行 (Ctrl+F5)',
+ 'If the cell is not 0, jump back to the matching [':'若当前单元非 0，跳回对应 [',
+ 'Run interactively in its own console window':'在独立的命令行窗口里交互运行',
+ 'The program reads this with ,':'程序通过 , 读取这里的内容',
+ 'C code + gcc -O2':'C 代码 + gcc -O2',
+ 'Not a monospace font, the cursor would be misaligned':'这不是等宽字体，光标会对不齐',
+ 'Stop (Shift+F5)':'停止 (Shift+F5)',
+ 'Text to BrainFuck':'文本转 BrainFuck',
+ '16-bit (0–65535)':'16 位（0–65535）',
+ 'x86-64 assembly (fastest)':'x86-64 汇编（最快）',
+ 'This font is not installed on this computer':'这台电脑上没有找到这个字体',
+ 'Compile to EXE with bfc':'用 bfc 编译为 EXE',
+ 'Save (saved automatically in this browser)':'保存（自动保存到本浏览器）',
+ 'Cannot access the clipboard, please copy manually':'无法访问剪贴板，请手动复制',
+ 'bfc · gcc not found':'bfc · 未找到 gcc',
+ 'Compile to EXE (F7)':'编译为 EXE (F7)',
+ 'Indent by loop depth and remove comments':'按循环层级缩进，移除注释',
+ 'Output of the bfc C backend':'bfc 的 C 后端输出',
+ 'Compiler status, click to open settings':'编译器状态，点击打开设置',
+ 'Next to the source (ask if unsaved)':'源文件旁（未保存时询问）',
+ ' comment 0O 1lI':' 中文注释 0O 1lI',
+ 'Keep only the 8 instruction characters':'只保留 8 个指令字符',
+ 'Code changed, debugging ended':'代码已修改，调试已结束',
+ 'Wrap around (255+1=0)':'回绕（255+1=0）',
+ 'No usable gcc found':'没有找到可用的 gcc',
+ 'Read one input into the current cell':'读取一个输入到当前单元',
+ 'gcc is required to compile':'需要 gcc 才能编译',
+ 'Compiling with bfc…':'正在用 bfc 编译…',
+ '— Native program running —':'— 原生程序运行中 —',
+ 'Step over loop (F11)':'跳过循环 (F11)',
+ 'Translate the program to another language':'把程序翻译成其他语言',
+ 'View generated C code':'查看生成的 C 代码',
+ 'Compile and run in a new console':'编译并在新控制台运行',
+ 'Copy the current file to the clipboard':'复制当前文件到剪贴板',
+ '8-bit (0–255)':'8 位（0–255）',
+ 'Return -1 (maximum value)':'返回 -1（最大值）',
+ 'bfc.exe missing':'bfc.exe 缺失',
+ 'How to install (pick one)':'安装方法（任选一种）',
+ '(EOF sent)':'（已发送 EOF）',
+ 'Pause before editing memory':'请先暂停再修改内存',
+ 'Send EOF (0)':'发送 EOF（0）',
+ 'Step (F10)':'单步 (F10)',
+ '2000 steps/s':'2000 步/秒',
+ 'Click a line number to set a breakpoint':'点击行号设置断点',
+ 'generated.bf':'生成的程序.bf',
+ 'Fix the bracket errors first':'请先修正括号错误',
+ 'EXE location':'EXE 保存位置',
+ 'Run, or continue when paused':'运行，暂停时继续',
+ 'Toggle a breakpoint on the current line':'在光标行切换断点',
+ 'Saved in this browser':'已保存到本浏览器',
+ 'gcc still not found':'仍未找到 gcc',
+ 'Run this EXE':'运行这个 EXE',
+ 'EXE finished':'EXE 运行结束',
+ 'gcc not detected':'未检测到 gcc',
+ 'Pause (F6)':'暂停 (F6)',
+ '300 steps/s':'300 步/秒',
+ 'View generated assembly':'查看生成的汇编',
+ 'Ln 1, Col 1':'行 1，列 1',
+ 'EXE running':'EXE 运行中',
+ '— Stopped —':'— 已停止 —',
+ 'Export to another language':'导出为其他语言',
+ ' (built in, default)':'（内嵌，默认）',
+ 'Ask in the terminal':'在终端询问用户',
+ 'bfc compiler':'bfc 编译器',
+ 'Enter a font name':'请输入字体名称',
+ 'Add 1 to the current cell':'当前单元加 1',
+ 'Subtract 1 from the current cell':'当前单元减 1',
+ 'Show in folder':'在文件夹中显示',
+ 'Run in a new console':'在新控制台运行',
+ 'Help and shortcuts':'帮助与快捷键',
+ '60 steps/s':'60 步/秒',
+ '15 steps/s':'15 步/秒',
+ 'Open a local file':'打开本地文件',
+ 'Copy all code':'复制全部代码',
+ 'Not saved to disk':'未保存到磁盘',
+ 'Untitled.bf':'未命名.bf',
+ 'Paused at a breakpoint':'在断点处暂停',
+ 'Text to print':'要输出的文字',
+ 'Insert at cursor':'插入到光标处',
+ 'Auto-close brackets':'自动补全括号',
+ 'Wrap to the other end':'回绕到另一端',
+ 'Leave the cell unchanged':'保持单元不变',
+ 'Treat # as a breakpoint':'# 作为断点',
+ 'gcc path':'gcc 路径',
+ 'Step over the current loop':'跳过当前循环',
+ 'Run to the cursor':'运行到光标处',
+ 'Output the current cell':'输出当前单元',
+ 'Set in Settings':'在设置中指定',
+ '4 steps/s':'4 步/秒',
+ 'Compile and run':'编译并运行',
+ 'Code editor':'代码编辑器',
+ '0 instructions':'0 条指令',
+ 'Steps':'已执行步数',
+ 'ask in terminal':'在终端询问',
+ 'Double-click to rename':'双击重命名',
+ 'Output copied':'已复制输出',
+ 'Code copied':'已复制代码',
+ 'Appearance and editing':'外观与编辑',
+ 'Other font…':'其他字体…',
+ 'At end of input':'输入读完后',
+ 'Return -1':'返回 -1',
+ 'Settings saved':'设置已保存',
+ 'Detecting…':'正在检测…',
+ 'Save to disk':'保存到磁盘',
+ 'New file':'新建文件',
+ 'Step over':'跳过循环',
+ 'Execution speed':'执行速度',
+ 'Format code':'整理格式',
+ 'Minify code':'压缩代码',
+ 'Brackets balanced':'括号匹配',
+ 'Memory tape':'内存纸带',
+ 'Hex':'十六进制',
+ 'At end: ':'读完后：',
+ 'Copy output':'复制输出',
+ 'Clear output':'清空输出',
+ 'Program input':'程序输入',
+ 'Close file':'关闭文件',
+ 'Waiting for input':'等待输入',
+ 'Copy code':'复制代码',
+ 'Code font':'代码字体',
+ 'Code font size':'代码字号',
+ 'Font name':'字体名称',
+ 'Follow system':'跟随系统',
+ 'Font preview':'字体预览',
+ 'Cell size':'单元位宽',
+ '32-bit':'32 位',
+ 'Tape length':'纸带长度',
+ 'Value overflow':'数值越界',
+ 'Pointer out of range':'指针越界',
+ 'Return 0':'返回 0',
+ 'Leave unchanged':'保持不变',
+ 'Backend':'编译后端',
+ 'Ask every time':'每次询问',
+ 'Restore defaults':'恢复默认',
+ 'Available':'可以使用',
+ 'Step':'单步',
+ 'Open file':'打开文件',
+ 'Move the pointer right':'指针右移',
+ 'Move the pointer left':'指针左移',
+ 'The eight instructions':'八个指令',
+ 'Not checked yet':'尚未检测',
+ 'Detect again':'重新检测',
+ 'Compilation failed':'编译失败',
+ 'Unknown error':'未知错误',
+ 'Compiled':'编译成功',
+ 'To cursor':'到光标',
+ 'Value':'当前值',
+ 'Dec':'十进制',
+ 'Cell value':'单元值',
+ 'Running':'运行中',
+ 'Paused':'已暂停',
+ 'Finished':'已结束',
+ 'Compiling':'编译中',
+ 'Copied':'已复制',
+ 'Interpreter':'解释器',
+ 'Save as':'另存为',
+ 'Shortcuts':'快捷键',
+ 'Stopped':'已停止',
+ 'Compiler':'编译器',
+ 'Help':'帮助',
+ 'Run':'运行',
+ 'Pause':'暂停',
+ 'Stop':'停止',
+ 'Full speed':'全速',
+ 'Compile':'编译',
+ 'Examples':'示例',
+ 'Tools':'工具',
+ 'Settings':'设置',
+ 'Ready':'就绪',
+ 'Pointer':'指针',
+ 'Time':'耗时',
+ 'Input':'输入',
+ 'Output':'输出',
+ 'Text':'文本',
+ 'Bytes':'字节',
+ 'Copy':'复制',
+ 'Set':'设定',
+ 'Cancel':'取消',
+ 'Error':'出错',
+ 'Continue':'继续',
+ 'Theme':'主题',
+ 'Light':'浅色',
+ 'Dark':'深色',
+ 'Report an error':'报错',
+ 'Browse':'浏览',
+ 'Detect':'检测',
+ 'Done':'完成',
+ 'Debugging':'调试',
+ 'OK':'好的',
+ 'Version':'版本',
+};
+const tr=(s,...a)=>(S.cfg.lang==='zh'&&ZH[s]||s).replace(/\{(\d)\}/g,(m,i)=>a[i]);
+// text and attributes of the static page, collected before anything is rendered
+const statics=[];
+{
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+ for(let n;n=w.nextNode();){
+  if(n.nodeType===3){const s=n.data;if(Object.hasOwn(ZH,s))statics.push(()=>{n.data=tr(s)})}
+  else for(const k of ['title','aria-label','placeholder']){const s=n.getAttribute(k);if(s&&Object.hasOwn(ZH,s))statics.push(()=>n.setAttribute(k,tr(s)))}
+ }
+}
+let curLang=null;
+function applyLang(){
+ const l=S.cfg.lang=S.cfg.lang==='zh'?'zh':'en';if(l===curLang)return;
+ curLang=l;document.documentElement.lang=l==='zh'?'zh-CN':'en';
+ for(const f of statics)f();
+ $('exPop').innerHTML=EX.map(ex).map((x,i)=>`<button data-e="${i}">${esc(x.n)}<small>${esc(x.d)}</small></button>`).join('');
+ renderTabs();setMode(mode);msg('');posInfo();
+ if(D){ccShow();if(D.setLang)D.setLang(l)}
+}
+
 const EX=[
- {n:'Hello World',d:'经典入门程序',c:`[ 经典的 Hello World 程序 ]
+ {n:'Hello World',d:'The classic first program',c:`[ The classic Hello World program ]
+++++++++                 set cell 0 to 8
+[>++++                   add 4 to cell 1 and repeat 8 times
+  [>++>+++>+++>+<<<<-]   fill cells 2 to 5
+  >+>+>->>+[<]<-]
+>>.                      H
+>---.                    e
++++++++..+++.            llo
+>>.                      space
+<-.<.+++.------.--------. World
+>>+.>++.                 ! and newline
+`,
+  zh:{n:'Hello World',d:'经典入门程序',c:`[ 经典的 Hello World 程序 ]
 ++++++++                 第 0 格设为 8
 [>++++                   第 1 格加 4，循环 8 次
   [>++>+++>+++>+<<<<-]   给第 2 到 5 格赋值
@@ -468,28 +757,59 @@ const EX=[
 >>.                      空格
 <-.<.+++.------.--------. World
 >>+.>++.                 ! 和换行
-`},
- {n:'你好，世界',d:'UTF-8 中文输出（由生成器生成）',gen:'你好，世界！\n'},
- {n:'回显 cat',d:'把输入原样输出',c:`读取一个字符，只要不是 0 就输出，清零后继续读
+`}},
+ {n:'Hello in Chinese',d:'UTF-8 output made by the generator',gen:'你好，世界！\n',zh:{n:'你好，世界',d:'UTF-8 中文输出（由生成器生成）'}},
+ {n:'Echo (cat)',d:'Prints its input unchanged',c:`Read a character and print it unless it is 0 then clear the cell and read again
+(clearing first means the program ends whether end of input gives 0 or leaves the cell alone)
+,[.[-],]
+`,
+  zh:{n:'回显 cat',d:'把输入原样输出',c:`读取一个字符，只要不是 0 就输出，清零后继续读
 （先清零再读，这样无论读到末尾时返回 0 还是保持不变都能正常结束）
 ,[.[-],]
-`},
- {n:'反转输入',d:'倒序输出输入的内容',c:`先把输入一个个存到纸带上
+`}},
+ {n:'Reverse input',d:'Prints the input backwards',c:`Store the input on the tape one character at a time
+>,[>,]
+then print it from the end back to the start
+<[.<]
+`,
+  zh:{n:'反转输入',d:'倒序输出输入的内容',c:`先把输入一个个存到纸带上
 >,[>,]
 再从末尾往回输出
 <[.<]
-`},
- {n:'字母表',d:'打印 A 到 Z',c:`++++++++[>++++++++<-]>+      第 1 格 = 65 (A)
+`}},
+ {n:'Alphabet',d:'Prints A to Z',c:`++++++++[>++++++++<-]>+      cell 1 = 65 (A)
+>++++[>++++++<-]>++          cell 3 = 26 (counter)
+[<<.+>>-]                    print and increment 26 times
+++++++++++.                  newline
+`,
+  zh:{n:'字母表',d:'打印 A 到 Z',c:`++++++++[>++++++++<-]>+      第 1 格 = 65 (A)
 >++++[>++++++<-]>++          第 3 格 = 26 (计数)
 [<<.+>>-]                    输出并递增，共 26 次
 ++++++++++.                  换行
-`},
- {n:'倒数 9 到 0',d:'数字字符与计数循环',c:`++++++++[>++++++<-]>+++++++++   第 1 格 = 57 ('9')
+`}},
+ {n:'Countdown 9 to 0',d:'Digits and a counting loop',c:`++++++++[>++++++<-]>+++++++++   cell 1 = 57 ('9')
+>++++++++++                      cell 2 = 10 (counter)
+[<.->-]                          print then subtract one
+++++++++++.                      newline
+`,
+  zh:{n:'倒数 9 到 0',d:'数字字符与计数循环',c:`++++++++[>++++++<-]>+++++++++   第 1 格 = 57 ('9')
 >++++++++++                      第 2 格 = 10 (计数)
 [<.->-]                          输出后减一
 ++++++++++.                      换行
-`},
- {n:'星号三角形',d:'嵌套循环示例',c:`+++++                     第 0 格：行数 5
+`}},
+ {n:'Star triangle',d:'Nested loops',c:`+++++                     cell 0: 5 rows
+>>++++++[>+++++++<-]      cell 3 = 42 ('*')
+>>++++++++++              cell 4 = 10 (newline)
+<<<<
+[                         for each row
+  >+                      cell 1: one more star in this row
+  [>+>.<<-]               print the stars and copy the count to cell 2
+  >[<+>-]                 move the count back to cell 1
+  >>.                     newline
+  <<<<-                   one row less
+]
+`,
+  zh:{n:'星号三角形',d:'嵌套循环示例',c:`+++++                     第 0 格：行数 5
 >>++++++[>+++++++<-]      第 3 格 = 42 ('*')
 >>++++++++++              第 4 格 = 10 (换行)
 <<<<
@@ -500,23 +820,37 @@ const EX=[
   >>.                     换行
   <<<<-                   行数减一
 ]
-`},
- {n:'一位数加法',d:'输入两个数字，如 34',c:`读两个数字字符，相加后减去 48 输出
+`}},
+ {n:'Add two digits',d:'Enter two digits such as 34',c:`Read two digit characters and add them then subtract 48 and print
 ,>,
 [<+>-]
 <------------------------------------------------.
 ++++++++++++++++++++++++++++++++++++++++++++++++
-`},
- {n:'性能测试',d:'约 6600 万步的三层循环',c:`三层嵌套循环 255 x 255 x 255
+`,
+  zh:{n:'一位数加法',d:'输入两个数字，如 34',c:`读两个数字字符，相加后减去 48 输出
+,>,
+[<+>-]
+<------------------------------------------------.
+++++++++++++++++++++++++++++++++++++++++++++++++
+`}},
+ {n:'Benchmark',d:'Three nested loops, about 66 million steps',c:`Three nested loops 255 x 255 x 255
+-[>-[>-[>+<-]<-]<-]
+>>>[-]
+++++++++++[<++++++++++>-]<.  print d
++++++++++++.-.---------.     print one
+>++++++++++.                 newline
+`,
+  zh:{n:'性能测试',d:'约 6600 万步的三层循环',c:`三层嵌套循环 255 x 255 x 255
 -[>-[>-[>+<-]<-]<-]
 >>>[-]
 ++++++++++[<++++++++++>-]<.  输出 d
 +++++++++++.-.---------.     输出 one
 >++++++++++.                 换行
-`},
+`}},
 ];
+const ex=x=>S.cfg.lang==='zh'?{...x,...x.zh}:x;
 
-const DEF_CFG={bits:8,tape:30000,wrapV:true,wrapP:false,eof:'ask',hash:true,fs:14,font:'JetBrains Mono',theme:'auto',pair:true,backend:'asm',cc:'',outLoc:'beside'};
+const DEF_CFG={lang:'en',bits:8,tape:30000,wrapV:true,wrapP:false,eof:'ask',hash:true,fs:14,font:'JetBrains Mono',theme:'auto',pair:true,backend:'asm',cc:'',outLoc:'beside'};
 let S={files:[],cur:null,cfg:{...DEF_CFG},input:''};
 let uid=()=>Math.random().toString(36).slice(2,9);
 
@@ -570,20 +904,20 @@ function analyze(){
  const prog=BF.compile(src.value,S.cfg.hash);
  errSet=new Set(prog.errors.map(e=>e.pos));
  const br=$('stBr');
- if(prog.errors.length){br.textContent=prog.errors.length+' 处括号错误';br.className='bad';br.title=prog.errors.map(e=>e.msg).join('\n')}
- else{br.textContent='括号匹配';br.className='okb';br.title=''}
- $('stCmd').textContent=BF.minify(src.value).length+' 条指令';
+ if(prog.errors.length){br.textContent=tr('Bracket errors: {0}',prog.errors.length);br.className='bad';br.title=prog.errors.map(e=>tr(e.msg)).join('\n')}
+ else{br.textContent=tr('Brackets balanced');br.className='okb';br.title=''}
+ $('stCmd').textContent=tr('{0} instructions',BF.minify(src.value).length);
  return prog;
 }
 function posInfo(){
  const p=src.selectionStart,b=src.value.slice(0,p);const l=b.split('\n');
- $('stPos').textContent=`行 ${l.length}，列 ${l[l.length-1].length+1}`;
+ $('stPos').textContent=tr('Ln {0}, Col {1}',l.length,l[l.length-1].length+1);
 }
 let frameReq=0;
 function schedule(){if(!frameReq)frameReq=requestAnimationFrame(()=>{frameReq=0;if(hlDirty)renderHL();if(gutDirty)renderGut()})}
 let anT=0;
 src.addEventListener('input',()=>{
- if(mode==='running'||mode==='paused'||mode==='input'){stop();toast('代码已修改，调试已结束')}
+ if(mode==='running'||mode==='paused'||mode==='input'){stop();toast(tr('Code changed, debugging ended'))}
  else if(mode==='done'||mode==='error')setMode('idle');
  curRange=null;const f0=cf(),wd=isDirty(f0);f0.code=src.value;if(isDirty(f0)!==wd){renderTabs();updTitle()}
  hlDirty=true;if(src.value.split('\n').length!==lastLines)gutDirty=true;
@@ -623,7 +957,7 @@ function bpArr(prog){const a=new Uint8Array(prog.lines+1);for(const l of cf().bp
 const isDirty=f=>!!(f&&f.path&&f.code!==f.saved);
 function updTitle(){const f=cf();if(f)document.title=(isDirty(f)?'• ':'')+f.name+' — BrainFuck IDE'}
 function renderTabs(){updTitle();
- $('tabs').innerHTML=S.files.map(f=>`<div class="tab${f.id===S.cur?' on':''}" role="tab" tabindex="0" data-id="${f.id}" title="双击重命名"><span class="nm">${esc(f.name)}</span>${isDirty(f)?'<span class="dot" title="未保存到磁盘"></span>':''}<span class="x" data-x="${f.id}" role="button" aria-label="关闭 ${esc(f.name)}"><svg class="i" style="width:14px;height:14px"><use href="#i-x"/></svg></span></div>`).join('');
+ $('tabs').innerHTML=S.files.map(f=>`<div class="tab${f.id===S.cur?' on':''}" role="tab" tabindex="0" data-id="${f.id}" title="${tr('Double-click to rename')}"><span class="nm">${esc(f.name)}</span>${isDirty(f)?`<span class="dot" title="${tr('Not saved to disk')}"></span>`:''}<span class="x" data-x="${f.id}" role="button" aria-label="${tr('Close')} ${esc(f.name)}"><svg class="i" style="width:14px;height:14px"><use href="#i-x"/></svg></span></div>`).join('');
 }
 $('tabs').addEventListener('click',e=>{
  const x=e.target.closest('[data-x]');if(x){closeFile(x.dataset.x);return}
@@ -644,9 +978,9 @@ function loadEditor(){
  const f=cf();src.value=f.code;src.scrollTop=0;src.scrollLeft=0;curRange=null;curLine=-1;
  analyze();hlDirty=gutDirty=true;schedule();syncScroll();posInfo();
 }
-function newFile(name,code,path){
- stop();const f={id:uid(),name:name||('未命名 '+(S.files.length+1)+'.bf'),code:code||'',bp:[]};
- if(path){f.path=path;f.saved=f.code}
+function newFile(name,code,path,enc){
+ stop();const f={id:uid(),name:name||(tr('Untitled {0}.bf',S.files.length+1)),code:code||'',bp:[]};
+ if(path){f.path=path;f.saved=f.code;f.enc=enc}
  S.files.push(f);S.cur=f.id;renderTabs();loadEditor();saveSoon();src.focus();
  requestAnimationFrame(()=>{const t=document.querySelector('.tab.on');t&&t.scrollIntoView({inline:'nearest',block:'nearest'})});
 }
@@ -657,12 +991,12 @@ function closeFile(id){
 }
 function doClose(id){
  const i=S.files.findIndex(x=>x.id===id);S.files.splice(i,1);
- if(!S.files.length)S.files.push({id:uid(),name:'未命名.bf',code:'',bp:[]});
+ if(!S.files.length)S.files.push({id:uid(),name:tr('Untitled.bf'),code:'',bp:[]});
  if(S.cur===id){stop();S.cur=S.files[Math.max(0,i-1)].id;loadEditor()}
  renderTabs();saveSoon();
 }
 function confirmClose(f){
- modal('关闭文件',`<p>“${esc(f.name)}”有内容，关闭后无法恢复。确定关闭吗？</p>`,[{t:'取消'},{t:'关闭文件',pri:1,fn:()=>doClose(f.id)}]);
+ modal(tr('Close file'),`<p>${tr('“{0}” has content that cannot be recovered after closing. Close it?',esc(f.name))}</p>`,[{t:tr('Cancel')},{t:tr('Close file'),pri:1,fn:()=>doClose(f.id)}]);
  return false;
 }
 $('newTab').onclick=()=>newFile();
@@ -671,12 +1005,12 @@ $('newTab').onclick=()=>newFile();
 let vm=null,mode='idle',target=-1,resumeTo='running',runT0=0,runBase=0,elapsed=0,segT=0,decoder=null,rawOut=[],outTxt='';
 function setMode(m){
  mode=m;document.body.dataset.mode=m;
- const L={idle:'就绪',running:'运行中',paused:'已暂停',input:'等待输入',done:'已结束',error:'出错',native:'EXE 运行中',compiling:'编译中'};
+ const L={idle:tr('Ready'),running:tr('Running'),paused:tr('Paused'),input:tr('Waiting for input'),done:tr('Finished'),error:tr('Error'),native:tr('EXE running'),compiling:tr('Compiling')};
  $('stModeT').textContent=L[m];
  const live=m==='running'||m==='paused'||m==='input'||m==='native';
  const busy=m==='running'||m==='input'||m==='native'||m==='compiling';
  $('bComp').disabled=busy;$('bCompRun').disabled=busy;
- $('runLbl').textContent=m==='paused'?'继续':'运行';
+ $('runLbl').textContent=m==='paused'?tr('Continue'):tr('Run');
  $('bRun').disabled=busy;
  $('bPause').disabled=m!=='running';
  $('bStop').disabled=!live;
@@ -694,7 +1028,7 @@ function start(){
  const prog=analyze();
  if(prog.errors.length){
   const e=prog.errors[0];const ln=src.value.slice(0,e.pos).split('\n').length;
-  msg(`第 ${ln} 行：${e.msg}`,true);setMode('error');
+  msg(tr('Line {0}: {1}',ln,tr(e.msg)),true);setMode('error');
   src.focus();src.setSelectionRange(e.pos,e.pos+1);scrollToPos(e.pos);hlDirty=true;schedule();
   return false;
  }
@@ -719,7 +1053,7 @@ function flushOut(){
 let outFmt='txt';
 function renderHex(){
  const w=S.cfg.bits===8?2:S.cfg.bits===16?4:8;const tail=rawOut.slice(-3000);
- term.textContent=(rawOut.length>3000?'… 仅显示最后 3000 个\n':'')+tail.map(v=>v.toString(16).toUpperCase().padStart(w,'0')).join(' ');
+ term.textContent=(rawOut.length>3000?tr('… showing the last 3000 only')+'\n':'')+tail.map(v=>v.toString(16).toUpperCase().padStart(w,'0')).join(' ');
 }
 function sysLine(t,cls){
  const sp=document.createElement('span');sp.className=cls||'sys';sp.textContent=(outTxt&&!outTxt.endsWith('\n')?'\n':'')+t+'\n';term.appendChild(sp);
@@ -731,9 +1065,9 @@ function go(m){
 }
 function handle(r){
  if(r==='end'){finish();return true}
- if(r==='error'){flushOut();sysLine('运行错误：'+vm.err,'err');msg(vm.err,true);setMode('error');showCur();return true}
+ if(r==='error'){flushOut();sysLine(tr('Runtime error: {0}',tr(...vm.err)),'err');msg(tr(...vm.err),true);setMode('error');showCur();return true}
  if(r==='input'){resumeTo=mode==='running'?'running':'paused';flushOut();setMode('input');showCur();return true}
- if(r==='break'||r==='target'){setMode('paused');target=-1;showCur();if(r==='break')msg('在断点处暂停');return true}
+ if(r==='break'||r==='target'){setMode('paused');target=-1;showCur();if(r==='break')msg(tr('Paused at a breakpoint'));return true}
  return false;
 }
 function tick(){
@@ -756,7 +1090,7 @@ function finish(){
  flushOut();const tail=decoder&&S.cfg.bits===8?decoder.decode():'';if(tail){outTxt+=tail;term.insertAdjacentText('beforeend',tail)}
  setMode('done');curRange=null;curLine=-1;hlDirty=gutDirty=true;schedule();
  const tm=fmtT(elapsed);
- sysLine(`— 程序结束：${vm.steps.toLocaleString()} 步，用时 ${tm} —`);msg(`完成：${vm.steps.toLocaleString()} 步`);
+ sysLine(tr('— Finished: {0} steps in {1} —',vm.steps.toLocaleString(),tm));msg(tr('Done: {0} steps',vm.steps.toLocaleString()));
  renderState();
 }
 function showCur(soft){
@@ -801,7 +1135,7 @@ function doCursor(){
 function doPause(){if(mode==='running'){setMode('paused');showCur();renderState()}}
 function stop(){
  if(mode==='native'&&nat){D.kill(nat.id);return}
- if(mode==='running'||mode==='paused'||mode==='input'){flushOut();if(mode!=='idle'&&vm)sysLine('— 已停止 —')}
+ if(mode==='running'||mode==='paused'||mode==='input'){flushOut();if(mode!=='idle'&&vm)sysLine(tr('— Stopped —'))}
  setMode('idle');curRange=null;curLine=-1;hlDirty=gutDirty=true;schedule();target=-1;
 }
 $('bRun').onclick=doRun;$('bStep').onclick=doStep;$('bOver').onclick=doOver;$('bCursor').onclick=doCursor;$('bPause').onclick=doPause;$('bStop').onclick=()=>{stop();renderState()};
@@ -809,7 +1143,7 @@ $('bRun').onclick=doRun;$('bStep').onclick=doStep;$('bOver').onclick=doOver;$('b
 $('tinIn').addEventListener('keydown',e=>{
  if(mode==='native'&&nat){
   if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';echoIn(v);D.write(nat.id,v+'\n')}
-  else if(e.key==='d'&&e.ctrlKey){e.preventDefault();D.eof(nat.id);sysLine('（已发送 EOF）')}
+  else if(e.key==='d'&&e.ctrlKey){e.preventDefault();D.eof(nat.id);sysLine(tr('(EOF sent)'))}
   return;
  }
  if(e.key==='Enter'){
@@ -848,11 +1182,11 @@ $('memFmt').onclick=e=>{const b=e.target.closest('button');if(!b)return;memFmt=b
 $('outFmt').onclick=e=>{const b=e.target.closest('button');if(!b)return;outFmt=b.dataset.f;segOn('outFmt',b);if(outFmt==='hex')renderHex();else term.textContent=outTxt||''};
 function segOn(id,b){for(const x of $(id).children)x.classList.toggle('on',x===b)}
 $('clrOut').onclick=()=>{rawOut=[];outTxt='';term.innerHTML=''};
-$('cpOut').onclick=()=>copy(outTxt,'已复制输出');
+$('cpOut').onclick=()=>copy(outTxt,tr('Output copied'));
 // edit cell value
 memEl.addEventListener('click',e=>{
  const c=e.target.closest('.cell');if(!c||!vm)return;
- if(mode==='running'){toast('请先暂停再修改内存');return}
+ if(mode==='running'){toast(tr('Pause before editing memory'));return}
  const i=+c.dataset.i,r=c.getBoundingClientRect(),ce=$('cellEd');
  $('cellEdL').textContent='#'+i;const inp=$('cellEdIn');inp.value=vm.mem[i];inp.min=0;inp.max=vm.max;
  ce.classList.add('on');ce.dataset.i=i;
@@ -869,12 +1203,13 @@ function popToggle(btn,pop){btn.onclick=e=>{e.stopPropagation();const o=pop.clas
 function closePops(){for(const p of document.querySelectorAll('.pop.open'))p.classList.remove('open')}
 document.addEventListener('click',e=>{if(!e.target.closest('.pop'))closePops()});
 popToggle($('exBtn'),$('exPop'));popToggle($('toolBtn'),$('toolPop'));
-$('exPop').innerHTML=EX.map((x,i)=>`<button data-e="${i}">${esc(x.n)}<small>${esc(x.d)}</small></button>`).join('');
-const exCode=x=>x.c||(`[ 由“文本转 BrainFuck”生成，输出：${x.gen.trim()} ]\n`+BF.gen(enc.encode(x.gen))+'\n');
-$('exPop').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePops();const x=EX[+b.dataset.e];newFile(x.n+'.bf',exCode(x))};
-$('toolPop').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePops();({gen:genDlg,fmt:()=>rewrite(BF.format),min:()=>rewrite(BF.minify),exp:expDlg,open:openFiles,asm:()=>compile('asm'),csrc:()=>compile('c'),console:()=>compile('console'),copy:()=>copy(src.value,'已复制代码')})[b.dataset.t]()};
-function rewrite(fn){src.focus();src.select();ins(fn(src.value));toast('已更新，可用 Ctrl+Z 撤销')}
-$('fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();newFile(f.name,t);e.target.value=''};
+const exCode=x=>x.c||(`[ ${tr('Generated by Text to BrainFuck, prints: {0}',x.gen.trim())} ]\n`+BF.gen(enc.encode(x.gen))+'\n');
+$('exPop').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePops();const x=ex(EX[+b.dataset.e]);newFile(x.n+'.bf',exCode(x))};
+$('toolPop').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePops();({gen:genDlg,fmt:()=>rewrite(BF.format),min:()=>rewrite(BF.minify),exp:expDlg,open:openFiles,asm:()=>compile('asm'),csrc:()=>compile('c'),console:()=>compile('console'),copy:()=>copy(src.value,tr('Code copied'))})[b.dataset.t]()};
+// UTF-8, or GB18030 when the bytes are not valid UTF-8
+async function readText(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('gb18030').decode(b)}}
+function rewrite(fn){src.focus();src.select();ins(fn(src.value));toast(tr('Updated, press Ctrl+Z to undo'))}
+$('fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await readText(f);newFile(f.name,t);e.target.value=''};
 
 /* ---------- modal ---------- */
 function modal(title,body,btns){
@@ -889,14 +1224,14 @@ $('mClose').onclick=closeModal;
 $('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
 
 function genDlg(){
- modal('文本转 BrainFuck',`<div class="f"><label for="gTxt">要输出的文字</label><textarea id="gTxt" rows="3">Hello, 世界!\n</textarea><small>按 UTF-8 字节生成，适用于 8 位单元。</small></div><pre id="gOut"></pre><p id="gInfo" style="color:var(--mut);font-size:13px;margin:6px 0 0"></p>`,
- [{t:'复制',fn:()=>{copy($('gOut').textContent,'已复制');return false}},{t:'插入到光标处',fn:()=>{const c=$('gOut').textContent;closeModal();ins(c)}},{t:'新建文件',pri:1,fn:()=>{newFile('生成的程序.bf',$('gOut').textContent+'\n')}}]);
- const up=()=>{const c=BF.gen(enc.encode($('gTxt').value));$('gOut').textContent=c;$('gInfo').textContent=BF.minify(c).length+' 条指令'};
+ modal(tr('Text to BrainFuck'),`<div class="f"><label for="gTxt">${tr('Text to print')}</label><textarea id="gTxt" rows="3">Hello, 世界!\n</textarea><small>${tr('Generated from UTF-8 bytes, for 8-bit cells.')}</small></div><pre id="gOut"></pre><p id="gInfo" style="color:var(--mut);font-size:13px;margin:6px 0 0"></p>`,
+ [{t:tr('Copy'),fn:()=>{copy($('gOut').textContent,tr('Copied'));return false}},{t:tr('Insert at cursor'),fn:()=>{const c=$('gOut').textContent;closeModal();ins(c)}},{t:tr('New file'),pri:1,fn:()=>{newFile(tr('generated.bf'),$('gOut').textContent+'\n')}}]);
+ const up=()=>{const c=BF.gen(enc.encode($('gTxt').value));$('gOut').textContent=c;$('gInfo').textContent=tr('{0} instructions',BF.minify(c).length)};
  $('gTxt').addEventListener('input',up);up();
 }
 function expDlg(){
- const prog=analyze();if(prog.errors.length){toast('请先修正括号错误');return}
- modal('导出为其他语言',`<div class="seg" id="lang"><button data-l="c" class="on">C</button><button data-l="js">JavaScript</button><button data-l="py">Python</button></div><pre id="xOut"></pre>`,[{t:'关闭'},{t:'复制代码',pri:1,fn:()=>{copy($('xOut').textContent,'已复制');return false}}]);
+ const prog=analyze();if(prog.errors.length){toast(tr('Fix the bracket errors first'));return}
+ modal(tr('Export to another language'),`<div class="seg" id="lang"><button data-l="c" class="on">C</button><button data-l="js">JavaScript</button><button data-l="py">Python</button></div><pre id="xOut"></pre>`,[{t:tr('Close')},{t:tr('Copy code'),pri:1,fn:()=>{copy($('xOut').textContent,tr('Copied'));return false}}]);
  const up=l=>{$('xOut').textContent=BF.transpile(prog,l,S.cfg)};
  $('lang').onclick=e=>{const b=e.target.closest('button');if(!b)return;segOn('lang',b);up(b.dataset.l)};up('c');
 }
@@ -912,38 +1247,39 @@ function isMono(n){const a=[];for(const wt of [400,700])for(const ch of '+-<>[].
 const clampFs=v=>Math.max(10,Math.min(32,Math.round(+v)||DEF_CFG.fs));
 function setDlg(){
  const c=S.cfg,fonts=FONTS.filter(hasFont),listed=c.font===FONT0||fonts.includes(c.font);
- modal('设置',`<div class="fg">
- <h4>外观与编辑</h4>
- <div class="f"><label for="cFont">代码字体</label><select id="cFont"><option value="${FONT0}">${FONT0}（内嵌，默认）</option>${fonts.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')}<option value="">其他字体…</option></select></div>
- <div class="f"><label for="cFs">代码字号</label><input type="number" id="cFs" min="10" max="32" step="1" value="${c.fs}"></div>
- <div class="f" id="cFontBox" style="grid-column:1/-1"><label for="cFontN">字体名称</label><input type="text" id="cFontN" placeholder="已安装的等宽字体，例如 Cascadia Code" value="${listed?'':esc(c.font)}"><small id="cFontI"></small></div>
- <div class="f"><label for="cTheme">主题</label><select id="cTheme"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div>
- <label class="chk" style="align-self:end"><input type="checkbox" id="cPair" ${c.pair?'checked':''}> 自动补全括号</label>
- <pre id="cPrev" aria-label="字体预览" style="grid-column:1/-1;margin:0"></pre>
- <hr><h4>解释器</h4>
- <div class="f"><label for="cBits">单元位宽</label><select id="cBits"><option value="8">8 位（0–255）</option><option value="16">16 位（0–65535）</option><option value="32">32 位</option></select></div>
- <div class="f"><label for="cTape">纸带长度</label><input type="number" id="cTape" min="1" max="10000000" value="${c.tape}"></div>
- <div class="f"><label for="cWrapV">数值越界</label><select id="cWrapV"><option value="1">回绕（255+1=0）</option><option value="0">报错</option></select></div>
- <div class="f"><label for="cWrapP">指针越界</label><select id="cWrapP"><option value="0">报错</option><option value="1">回绕到另一端</option></select></div>
- <div class="f"><label for="cEof">输入读完后</label><select id="cEof"><option value="ask">在终端询问用户</option><option value="0">返回 0</option><option value="-1">返回 -1（最大值）</option><option value="keep">保持单元不变</option></select></div>
- <label class="chk"><input type="checkbox" id="cHash" ${c.hash?'checked':''}> # 作为断点</label>
- ${D?`<hr><h4>bfc 编译器</h4>
- <div class="f"><label for="cBack">编译后端</label><select id="cBack"><option value="asm">x86-64 汇编（最快）</option><option value="c">C 代码 + gcc -O2</option></select></div>
- <div class="f"><label for="cOut">EXE 保存位置</label><select id="cOut"><option value="beside">源文件旁（未保存时询问）</option><option value="ask">每次询问</option></select></div>
- <div class="f" style="grid-column:1/-1"><label for="cCc">gcc 路径</label><div class="row"><input type="text" id="cCc" placeholder="留空则自动查找 PATH 和常见安装位置" value="${esc(c.cc||'')}"><button class="btn" id="cCcB" type="button">浏览</button><button class="btn" id="cCcT" type="button">检测</button></div><small id="cCcI">${esc(ccText())}</small></div>`:''}
- </div>`,[{t:'恢复默认',fn:()=>{S.cfg={...DEF_CFG};applyCfg();setDlg();return false}},{t:'完成',pri:1,fn:()=>{
+ modal(tr('Settings'),`<div class="fg">
+ <h4>${tr('Appearance and editing')}</h4>
+ <div class="f"><label for="cFont">${tr('Code font')}</label><select id="cFont"><option value="${FONT0}">${FONT0}${tr(' (built in, default)')}</option>${fonts.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join('')}<option value="">${tr('Other font…')}</option></select></div>
+ <div class="f"><label for="cFs">${tr('Code font size')}</label><input type="number" id="cFs" min="10" max="32" step="1" value="${c.fs}"></div>
+ <div class="f" id="cFontBox" style="grid-column:1/-1"><label for="cFontN">${tr('Font name')}</label><input type="text" id="cFontN" placeholder="${tr('An installed monospace font, such as Cascadia Code')}" value="${listed?'':esc(c.font)}"><small id="cFontI"></small></div>
+ <div class="f"><label for="cLang">Language / 语言</label><select id="cLang"><option value="en">English</option><option value="zh">简体中文</option></select></div>
+ <div class="f"><label for="cTheme">${tr('Theme')}</label><select id="cTheme"><option value="auto">${tr('Follow system')}</option><option value="light">${tr('Light')}</option><option value="dark">${tr('Dark')}</option></select></div>
+ <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="cPair" ${c.pair?'checked':''}> ${tr('Auto-close brackets')}</label>
+ <pre id="cPrev" aria-label="${tr('Font preview')}" style="grid-column:1/-1;margin:0"></pre>
+ <hr><h4>${tr('Interpreter')}</h4>
+ <div class="f"><label for="cBits">${tr('Cell size')}</label><select id="cBits"><option value="8">${tr('8-bit (0–255)')}</option><option value="16">${tr('16-bit (0–65535)')}</option><option value="32">${tr('32-bit')}</option></select></div>
+ <div class="f"><label for="cTape">${tr('Tape length')}</label><input type="number" id="cTape" min="1" max="10000000" value="${c.tape}"></div>
+ <div class="f"><label for="cWrapV">${tr('Value overflow')}</label><select id="cWrapV"><option value="1">${tr('Wrap around (255+1=0)')}</option><option value="0">${tr('Report an error')}</option></select></div>
+ <div class="f"><label for="cWrapP">${tr('Pointer out of range')}</label><select id="cWrapP"><option value="0">${tr('Report an error')}</option><option value="1">${tr('Wrap to the other end')}</option></select></div>
+ <div class="f"><label for="cEof">${tr('At end of input')}</label><select id="cEof"><option value="ask">${tr('Ask in the terminal')}</option><option value="0">${tr('Return 0')}</option><option value="-1">${tr('Return -1 (maximum value)')}</option><option value="keep">${tr('Leave the cell unchanged')}</option></select></div>
+ <label class="chk"><input type="checkbox" id="cHash" ${c.hash?'checked':''}> ${tr('Treat # as a breakpoint')}</label>
+ ${D?`<hr><h4>${tr('bfc compiler')}</h4>
+ <div class="f"><label for="cBack">${tr('Backend')}</label><select id="cBack"><option value="asm">${tr('x86-64 assembly (fastest)')}</option><option value="c">${tr('C code + gcc -O2')}</option></select></div>
+ <div class="f"><label for="cOut">${tr('EXE location')}</label><select id="cOut"><option value="beside">${tr('Next to the source (ask if unsaved)')}</option><option value="ask">${tr('Ask every time')}</option></select></div>
+ <div class="f" style="grid-column:1/-1"><label for="cCc">${tr('gcc path')}</label><div class="row"><input type="text" id="cCc" placeholder="${tr('Leave empty to search PATH and common locations')}" value="${esc(c.cc||'')}"><button class="btn" id="cCcB" type="button">${tr('Browse')}</button><button class="btn" id="cCcT" type="button">${tr('Detect')}</button></div><small id="cCcI">${esc(ccText())}</small></div>`:''}
+ </div>`,[{t:tr('Restore defaults'),fn:()=>{S.cfg={...DEF_CFG,lang:S.cfg.lang};applyCfg();setDlg();return false}},{t:tr('Done'),pri:1,fn:()=>{
   const font=pickFont();if(!font){$('cFontN').focus();return false}
   const engine=()=>JSON.stringify(['bits','tape','wrapV','wrapP','eof','hash'].map(k=>S.cfg[k])),was=engine();
-  S.cfg={...S.cfg,font,theme:$('cTheme').value,bits:+$('cBits').value,tape:Math.max(1,Math.min(1e7,+$('cTape').value||30000)),wrapV:$('cWrapV').value==='1',wrapP:$('cWrapP').value==='1',eof:$('cEof').value,fs:clampFs($('cFs').value),hash:$('cHash').checked,pair:$('cPair').checked};
+  S.cfg={...S.cfg,lang:$('cLang').value,font,theme:$('cTheme').value,bits:+$('cBits').value,tape:Math.max(1,Math.min(1e7,+$('cTape').value||30000)),wrapV:$('cWrapV').value==='1',wrapP:$('cWrapP').value==='1',eof:$('cEof').value,fs:clampFs($('cFs').value),hash:$('cHash').checked,pair:$('cPair').checked};
   if(D){S.cfg.backend=$('cBack').value;S.cfg.outLoc=$('cOut').value;const nc=$('cCc').value.trim();if(nc!==S.cfg.cc){S.cfg.cc=nc;ccCheck()}}
-  if(engine()!==was)stop();applyCfg();saveSoon();toast('设置已保存');
+  if(engine()!==was)stop();applyCfg();saveSoon();toast(tr('Settings saved'));
  }}]);
- $('cBits').value=c.bits;$('cWrapV').value=c.wrapV?'1':'0';$('cWrapP').value=c.wrapP?'1':'0';$('cEof').value=c.eof;$('cTheme').value=c.theme;$('cFont').value=listed?c.font:'';
- $('cPrev').innerHTML=[...'++[>+++<-]>. ,'].map(ch=>`<span class="${clsOf(ch)}">${esc(ch)}</span>`).join('')+' 中文注释 0O 1lI';
+ $('cBits').value=c.bits;$('cWrapV').value=c.wrapV?'1':'0';$('cWrapP').value=c.wrapP?'1':'0';$('cEof').value=c.eof;$('cTheme').value=c.theme;$('cLang').value=c.lang;$('cFont').value=listed?c.font:'';
+ $('cPrev').innerHTML=[...'++[>+++<-]>. ,'].map(ch=>`<span class="${clsOf(ch)}">${esc(ch)}</span>`).join('')+tr(' comment 0O 1lI');
  const pickFont=()=>{
   const sel=$('cFont').value,n=sel||cleanFont($('cFontN').value);
-  const err=sel?'':!n?'请输入字体名称':n!==FONT0&&!hasFont(n)?'这台电脑上没有找到这个字体':n!==FONT0&&!isMono(n)?'这不是等宽字体，光标会对不齐':'';
-  $('cFontBox').style.display=sel?'none':'';$('cFontI').textContent=err||'可以使用';$('cFontI').className=err?'bad':'okb';
+  const err=sel?'':!n?tr('Enter a font name'):n!==FONT0&&!hasFont(n)?tr('This font is not installed on this computer'):n!==FONT0&&!isMono(n)?tr('Not a monospace font, the cursor would be misaligned'):'';
+  $('cFontBox').style.display=sel?'none':'';$('cFontI').textContent=err||tr('Available');$('cFontI').className=err?'bad':'okb';
   if(!err){$('cPrev').style.fontFamily=fontStack(n)}
   $('cPrev').style.fontSize=clampFs($('cFs').value)+'px';
   return err?'':n};
@@ -952,34 +1288,35 @@ function setDlg(){
  if(D){
   $('cBack').value=c.backend;$('cOut').value=c.outLoc;
   $('cCcB').onclick=async()=>{const p=await D.browseCc();if(p)$('cCc').value=p};
-  $('cCcT').onclick=async()=>{$('cCcI').textContent='正在检测…';const r=await D.detect($('cCc').value.trim());$('cCcI').textContent=r.ok?'找到 '+r.line+'（'+r.cc+'）':'没有找到可用的 gcc'+(r.bfc?'':'；bfc.exe 也缺失')};
+  $('cCcT').onclick=async()=>{$('cCcI').textContent=tr('Detecting…');const r=await D.detect($('cCc').value.trim());$('cCcI').textContent=r.ok?tr('Found {0} ({1})',r.line,r.cc):tr('No usable gcc found')+(r.bfc?'':tr('; bfc.exe is missing too'))};
  }
 }
 let themed=false;
 function applyCfg(){
+ applyLang();
  const c=S.cfg,root=document.documentElement;c.fs=clampFs(c.fs);c.font=cleanFont(c.font)||FONT0;c.lh=Math.round(c.fs*1.6);
  root.style.setProperty('--mono',fontStack(c.font));
  if(c.theme==='light'||c.theme==='dark'){root.dataset.theme=c.theme;themed=true}else if(themed){delete root.dataset.theme;themed=false}
  document.documentElement.style.setProperty('--fs',c.fs+'px');document.documentElement.style.setProperty('--lh',c.lh+'px');
- $('eofLbl').textContent={ask:'在终端询问',0:'返回 0','-1':'返回 -1',keep:'保持不变'}[c.eof];
+ $('eofLbl').textContent={ask:tr('ask in terminal'),0:tr('Return 0'),'-1':tr('Return -1'),keep:tr('Leave unchanged')}[c.eof];
  analyze();hlDirty=gutDirty=true;schedule();
 }
 $('setBtn').onclick=setDlg;
 function helpDlg(){
- const K=[['Ctrl + Enter / F8','运行，暂停时继续'],['F10','单步执行'],['F11','跳过当前循环'],['Ctrl + F10','运行到光标处'],['F6','暂停'],['Shift + F5','停止'],['F9','在光标行切换断点'],...(D?[['Ctrl + N','新建文件'],['Ctrl + O','打开文件'],['Ctrl + S','保存到磁盘'],['Ctrl + Shift + S','另存为'],['F7','用 bfc 编译为 EXE'],['Ctrl + F5','编译并运行'],['Ctrl + Shift + F5','编译并在新控制台运行']]:[['Ctrl + S','保存（自动保存到本浏览器）']]),['Ctrl + D（在终端输入时）','发送 EOF（0）']];
- const C=[['+','当前单元加 1'],['-','当前单元减 1'],['>','指针右移'],['<','指针左移'],['.','输出当前单元'],[',','读取一个输入到当前单元'],['[','若当前单元为 0，跳到对应 ] 之后'],[']','若当前单元非 0，跳回对应 [']];
- modal('帮助',`<h3>八个指令</h3><div class="cmdg">${C.map(([k,v])=>`<div><code class="${clsOf(k)}">${esc(k)}</code><span>${v}</span></div>`).join('')}</div>
- <p style="color:var(--mut);font-size:14px;margin:0">其余字符都是注释。开启设置里的选项后，<code class="c-h">#</code> 会让程序在此处暂停。</p>
- <h3>快捷键</h3><table class="kt">${K.map(([k,v])=>`<tr><td>${k.split(' / ').map(x=>x.split(' + ').map(y=>`<kbd>${esc(y)}</kbd>`).join(' + ')).join(' / ')}</td><td>${v}</td></tr>`).join('')}</table>
- <h3>调试</h3><p style="margin:0;font-size:14px">点击行号设置断点；暂停时点击内存单元可以直接修改它的值。${D?'未保存到磁盘的文件也会自动保留，下次打开时恢复。':'代码、文件和设置都保存在本浏览器中。'}</p>
- ${D?`<h3>bfc 编译器</h3><p style="margin:0;font-size:14px">编译出的 EXE 使用 8 位回绕单元、约 400 万格纸带，读到输入末尾时保持单元不变，并会忽略输入里的 \r。这和解释器的设置可能不同。编译需要电脑上装有 gcc（MinGW-w64）。</p>`:''}`,[{t:'好的',pri:1}]);
+ const K=[['Ctrl + Enter / F8',tr('Run, or continue when paused')],['F10',tr('Step')],['F11',tr('Step over the current loop')],['Ctrl + F10',tr('Run to the cursor')],['F6',tr('Pause')],['Shift + F5',tr('Stop')],['F9',tr('Toggle a breakpoint on the current line')],...(D?[['Ctrl + N',tr('New file')],['Ctrl + O',tr('Open file')],['Ctrl + S',tr('Save to disk')],['Ctrl + Shift + S',tr('Save as')],['F7',tr('Compile to EXE with bfc')],['Ctrl + F5',tr('Compile and run')],['Ctrl + Shift + F5',tr('Compile and run in a new console')]]:[['Ctrl + S',tr('Save (saved automatically in this browser)')]]),[tr('Ctrl + D (in the terminal input)'),tr('Send EOF (0)')]];
+ const C=[['+',tr('Add 1 to the current cell')],['-',tr('Subtract 1 from the current cell')],['>',tr('Move the pointer right')],['<',tr('Move the pointer left')],['.',tr('Output the current cell')],[',',tr('Read one input into the current cell')],['[',tr('If the cell is 0, jump past the matching ]')],[']',tr('If the cell is not 0, jump back to the matching [')]];
+ modal(tr('Help'),`<h3>${tr('The eight instructions')}</h3><div class="cmdg">${C.map(([k,v])=>`<div><code class="${clsOf(k)}">${esc(k)}</code><span>${v}</span></div>`).join('')}</div>
+ <p style="color:var(--mut);font-size:14px;margin:0">${tr('All other characters are comments. With the option enabled in Settings, <code class="c-h">#</code> pauses the program there.')}</p>
+ <h3>${tr('Shortcuts')}</h3><table class="kt">${K.map(([k,v])=>`<tr><td>${k.split(' / ').map(x=>x.split(' + ').map(y=>`<kbd>${esc(y)}</kbd>`).join(' + ')).join(' / ')}</td><td>${v}</td></tr>`).join('')}</table>
+ <h3>${tr('Debugging')}</h3><p style="margin:0;font-size:14px">${tr('Click a line number to set a breakpoint. While paused, click a memory cell to change its value. ')}${D?tr('Files not saved to disk are kept too and restored next time.'):tr('Code, files and settings are stored in this browser.')}</p>
+ ${D?`<h3>${tr('bfc compiler')}</h3><p style="margin:0;font-size:14px">${tr('Compiled EXEs use 8-bit wrapping cells and a tape of about 4 million cells, leave the cell unchanged at end of input, and ignore \r in the input. This may differ from the interpreter settings. Compiling requires gcc (MinGW-w64).')}</p>`:''}`,[{t:tr('OK'),pri:1}]);
 }
 $('helpBtn').onclick=helpDlg;
 
 /* ---------- helpers ---------- */
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
 function msg(t,bad){const e=$('stMsg');e.textContent=t;e.className=bad?'bad':''}
-async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('无法访问剪贴板，请手动复制')}}
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast(tr('Cannot access the clipboard, please copy manually'))}}
 $('inp').addEventListener('input',()=>{S.input=$('inp').value;saveSoon()});
 
 document.addEventListener('keydown',e=>{
@@ -994,7 +1331,7 @@ document.addEventListener('keydown',e=>{
  else if(k==='F6'){e.preventDefault();doPause()}
  else if(k==='F5'&&e.shiftKey&&!c){e.preventDefault();stop();renderState()}
  else if(k==='F9'){e.preventDefault();toggleBp(src.value.slice(0,src.selectionStart).split('\n').length-1)}
- else if(c&&(k==='s'||k==='S')){e.preventDefault();if(D)saveFile(e.shiftKey);else{save();toast('已保存到本浏览器')}}
+ else if(c&&(k==='s'||k==='S')){e.preventDefault();if(D)saveFile(e.shiftKey);else{save();toast(tr('Saved in this browser'))}}
  else if(D&&c&&k===','){e.preventDefault();setDlg()}
  else if(k==='F1'){e.preventDefault();helpDlg()}
  else if(D&&k==='F7'){e.preventDefault();compile('exe')}
@@ -1003,26 +1340,29 @@ document.addEventListener('keydown',e=>{
  else if(D&&c&&(k==='n'||k==='N')){e.preventDefault();newFile()}
 });
 
-/* ---------- desktop (Electron) ---------- */
+/* ---------- desktop ---------- */
 let nat=null,ccInfo=null,natT0=0,early=null;
-function ccText(){if(!ccInfo)return '尚未检测';return ccInfo.ok?'当前使用 '+ccInfo.line+'（'+ccInfo.cc+'）':'没有找到可用的 gcc'}
+function ccText(){if(!ccInfo)return tr('Not checked yet');return ccInfo.ok?tr('Using {0} ({1})',ccInfo.line,ccInfo.cc):tr('No usable gcc found')}
 async function ccCheck(){
- if(!D)return null;const el=$('stCc');el.textContent='正在检测 gcc…';el.className='desk';
+ if(!D)return null;ccShow(true);
  try{ccInfo=await D.detect(S.cfg.cc||'')}catch(e){ccInfo={ok:false}}
- el.textContent=!ccInfo.bfc?'bfc.exe 缺失':ccInfo.ok?'bfc · gcc '+(ccInfo.version||''):'bfc · 未找到 gcc';
+ ccShow();return ccInfo;
+}
+function ccShow(busy){
+ const el=$('stCc');if(busy||!ccInfo){el.textContent=tr('Looking for gcc…');el.className='desk';return}
+ el.textContent=!ccInfo.bfc?tr('bfc.exe missing'):ccInfo.ok?'bfc · gcc '+(ccInfo.version||''):tr('bfc · gcc not found');
  el.className='desk '+(ccInfo.ok&&ccInfo.bfc?'okb':'bad');
- return ccInfo;
 }
 $('bComp').onclick=()=>compile('exe');$('bCompRun').onclick=()=>compile('run');
 if(D)$('stCc').onclick=()=>{if(ccInfo&&!ccInfo.ok)gccHelp();else setDlg()};
 function gccHelp(){
- modal('需要 gcc 才能编译',`<p style="margin-top:0">bfc 会把 BrainFuck 翻译成 x86-64 汇编，再调用 gcc 汇编和链接成 EXE。这台电脑上没有找到 gcc。</p>
- <div class="note"><b>安装方法（任选一种）</b><br>
- 1. 用 winget 安装 WinLibs：在终端运行 <code>winget install BrechtSanders.WinLibs.POSIX.UCRT</code><br>
- 2. 安装 <a href="https://www.msys2.org/">MSYS2</a>，然后运行 <code>pacman -S mingw-w64-ucrt-x86_64-gcc</code><br>
- 3. 从 <a href="https://winlibs.com/">winlibs.com</a> 下载压缩包并解压</div>
- <p>安装后重新检测即可。如果 gcc 不在 PATH 里，可以在设置中直接指定 <code>gcc.exe</code> 的位置。解释器调试不受影响。</p>`,
- [{t:'在设置中指定',fn:()=>{setTimeout(setDlg,0)}},{t:'重新检测',pri:1,fn:()=>{ccCheck().then(r=>toast(r&&r.ok?'已找到 gcc '+r.version:'仍未找到 gcc'));}}]);
+ modal(tr('gcc is required to compile'),`<p style="margin-top:0">${tr('bfc translates BrainFuck to x86-64 assembly, then calls gcc to assemble and link the EXE. gcc was not found on this computer.')}</p>
+ <div class="note"><b>${tr('How to install (pick one)')}</b><br>
+ 1. ${tr('Install WinLibs with winget: run <code>winget install BrechtSanders.WinLibs.POSIX.UCRT</code> in a terminal')}<br>
+ 2. ${tr('Install <a href="https://www.msys2.org/">MSYS2</a>, then run <code>pacman -S mingw-w64-ucrt-x86_64-gcc</code>')}<br>
+ 3. ${tr('Download an archive from <a href="https://winlibs.com/">winlibs.com</a> and extract it')}</div>
+ <p>${tr('Then detect it again. If gcc is not in PATH, set the location of <code>gcc.exe</code> in Settings. The interpreter and debugger work without it.')}</p>`,
+ [{t:tr('Set in Settings'),fn:()=>{setTimeout(setDlg,0)}},{t:tr('Detect again'),pri:1,fn:()=>{ccCheck().then(r=>toast(r&&r.ok?tr('Found gcc {0}',r.version):tr('gcc still not found')));}}]);
 }
 async function openFiles(){
  if(!D){$('fileIn').click();return}
@@ -1030,56 +1370,55 @@ async function openFiles(){
 }
 function openList(list){
  for(const x of list){
-  if(x.error){toast('无法打开：'+x.error);continue}
+  if(x.error){toast(tr('Cannot open {0}',x.error));continue}
   const ex=S.files.find(f=>f.path&&f.path.toLowerCase()===x.path.toLowerCase());
   if(ex){openFile(ex.id);continue}
   // replace a pristine empty untitled file
   const f=cf();if(f&&!f.path&&!f.code.trim()&&S.files.length===1)S.files=[];
-  newFile(x.name,x.code,x.path);
+  newFile(x.name,x.code,x.path,x.enc);
  }
 }
 async function saveFile(as){
- const f=cf();let r;
- try{r=(f.path&&!as)?await D.save({path:f.path,code:f.code}):await D.saveAs({name:f.name,code:f.code,path:f.path||''})}catch(e){r={error:String(e)}}
+ const f=cf(),code=f.code,enc=f.enc||'';let r;
+ try{r=(f.path&&!as)?await D.save({path:f.path,code,enc}):await D.saveAs({name:f.name,code,path:f.path||'',enc})}catch(e){r={error:String(e)}}
  if(!r)return false;
- if(r.error){toast('保存失败：'+r.error);return false}
- f.path=r.path;f.name=r.name;f.saved=f.code;renderTabs();saveSoon();toast('已保存到 '+r.path);return true;
+ if(r.error){toast(tr('Save failed: {0}',r.error));return false}
+ f.path=r.path;f.name=r.name;f.saved=code;const conv=f.enc&&r.enc!==f.enc;f.enc=r.enc;renderTabs();saveSoon();toast(conv?tr('Saved as UTF-8: some characters do not fit the original encoding'):tr('Saved to {0}',r.path));return true;
 }
 function lnk(text,fn){const b=document.createElement('button');b.className='lnk';b.textContent=text;b.onclick=fn;term.appendChild(b);term.appendChild(document.createTextNode('\n'))}
 function echoIn(v){const sp=document.createElement('span');sp.style.color='var(--add)';sp.textContent=v+'\n';term.appendChild(sp);outTxt+=v+'\n';const T=$('term');T.scrollTop=T.scrollHeight}
 async function compile(kind){
  if(!D||busyM())return;
  const prog=analyze();
- if(prog.errors.length){const e=prog.errors[0];msg('第 '+src.value.slice(0,e.pos).split('\n').length+' 行：'+e.msg,true);toast('请先修正括号错误');return}
+ if(prog.errors.length){const e=prog.errors[0];msg(tr('Line {0}: {1}',src.value.slice(0,e.pos).split('\n').length,tr(e.msg)),true);toast(tr('Fix the bracket errors first'));return}
  const emit=kind==='asm'||kind==='c';
  if(!ccInfo)await ccCheck();
- if(!ccInfo.bfc){toast('找不到 bfc.exe，请重新安装');return}
+ if(!ccInfo.bfc){toast(tr('bfc.exe not found, please reinstall'));return}
  if(!emit&&!ccInfo.ok){await ccCheck();if(!ccInfo.ok){gccHelp();return}}
  stop();const f=cf();
  let out=null;
  if(kind==='exe'){out=await D.chooseExe({srcPath:f.path||'',name:f.name,ask:S.cfg.outLoc==='ask'||!f.path});if(!out)return}
  if(!emit){term.innerHTML='';outTxt='';rawOut=[]}
- setMode('compiling');msg('正在用 bfc 编译…');
+ setMode('compiling');msg(tr('Compiling with bfc…'));
  let r;
  try{r=await D.compile({code:src.value,name:f.name,backend:kind==='c'?'c':kind==='asm'?'asm':S.cfg.backend,emit,out,cc:ccInfo.ok?ccInfo.cc:''})}
  catch(e){r={ok:false,log:String(e)}}
  setMode('idle');
- if(!r.ok){msg('编译失败',true);if(emit)modal('编译失败',`<pre>${esc(r.log||'未知错误')}</pre>`,[{t:'关闭',pri:1}]);else sysLine('编译失败：\n'+(r.log||'未知错误').trim(),'err');return}
- msg('编译完成，用时 '+fmtT(r.ms));
+ if(!r.ok){msg(tr('Compilation failed'),true);if(emit)modal(tr('Compilation failed'),`<pre>${esc(r.log||tr('Unknown error'))}</pre>`,[{t:tr('Close'),pri:1}]);else sysLine(tr('Compilation failed')+'\n'+(r.log||tr('Unknown error')).trim(),'err');return}
+ msg(tr('Compiled in {0}',fmtT(r.ms)));
  if(emit){
-  const lang=kind==='c'?'C':'汇编';
-  modal('bfc 生成的'+lang+'代码',`<p style="margin:0;color:var(--mut);font-size:14px">${r.text.split('\n').length.toLocaleString()} 行，用时 ${fmtT(r.ms)}</p><pre id="emOut"></pre>`,
-   [{t:'另存为',fn:()=>{D.saveText({name:f.name.replace(/\.[^.]*$/,'')+(kind==='c'?'.c':'.s'),text:r.text}).then(x=>x&&x.path&&toast('已保存到 '+x.path));return false}},{t:'复制',pri:1,fn:()=>{copy(r.text,'已复制');return false}}]);
-  $('emOut').textContent=r.text.length>400000?r.text.slice(0,400000)+'\n… 已截断，完整内容请另存为文件':r.text;
+   modal(kind==='c'?tr('C code generated by bfc'):tr('Assembly generated by bfc'),`<p style="margin:0;color:var(--mut);font-size:14px">${tr('{0} lines in {1}',r.text.split('\n').length.toLocaleString(),fmtT(r.ms))}</p><pre id="emOut"></pre>`,
+   [{t:tr('Save as'),fn:()=>{D.saveText({name:f.name.replace(/\.[^.]*$/,'')+(kind==='c'?'.c':'.s'),text:r.text}).then(x=>x&&x.path&&toast(tr('Saved to {0}',x.path)));return false}},{t:tr('Copy'),pri:1,fn:()=>{copy(r.text,tr('Copied'));return false}}]);
+  $('emOut').textContent=r.text.length>400000?r.text.slice(0,400000)+'\n'+tr('… truncated; save it to a file to get everything'):r.text;
   return;
  }
  if(kind==='exe'){
-  sysLine(`编译成功：${r.exe}\n大小 ${(r.size/1024).toFixed(1)} KB，用时 ${fmtT(r.ms)}`);
-  lnk('在文件夹中显示',()=>D.showItem(r.exe));lnk('运行这个 EXE',()=>runNative(r.exe));lnk('在新控制台运行',()=>D.console(r.exe));
-  toast('编译成功');return;
+  sysLine(tr('Compiled: {0}\n{1} KB in {2}',r.exe,(r.size/1024).toFixed(1),fmtT(r.ms)));
+  lnk(tr('Show in folder'),()=>D.showItem(r.exe));lnk(tr('Run this EXE'),()=>runNative(r.exe));lnk(tr('Run in a new console'),()=>D.console(r.exe));
+  toast(tr('Compiled'));return;
  }
- if(kind==='console'){sysLine(`编译完成（${fmtT(r.ms)}），已在新控制台窗口中运行`);D.console(r.exe);return}
- sysLine(`编译完成（${fmtT(r.ms)}），开始运行`);runNative(r.exe);
+ if(kind==='console'){sysLine(tr('Compiled in {0}; running in a new console window',fmtT(r.ms)));D.console(r.exe);return}
+ sysLine(tr('Compiled in {0}; starting',fmtT(r.ms)));runNative(r.exe);
 }
 async function runNative(exe){
  if(busyM())return;
@@ -1088,9 +1427,9 @@ async function runNative(exe){
  const input=[...enc.encode($('inp').value)];
  early=[];natT0=performance.now();
  const r=await D.run({exe,input,closeStdin:closeIn});
- if(!r||r.error){sysLine('无法运行：'+(r&&r.error),'err');early=null;return}
+ if(!r||r.error){sysLine(tr('Cannot run: {0}',r&&r.error),'err');early=null;return}
  nat={id:r.id};setMode('native');
- sysLine(closeIn?'— 原生程序运行中 —':'— 原生程序运行中：可在下方输入，Ctrl+D 结束输入 —');
+ sysLine(closeIn?tr('— Native program running —'):tr('— Native program running: type below, Ctrl+D ends input —'));
  // events that arrived before the process id was known
  const q=early;early=null;for(const [k,d] of q)if(d.id===r.id)(k==='d'?natData:natExit)(d);
 }
@@ -1101,8 +1440,8 @@ if(D){
 function natData(d){if(!nat||d.id!==nat.id)return;const u=new Uint8Array(d.chunk);const txt=decoder.decode(u,{stream:true});for(const v of u)rawOut.push(v);if(rawOut.length>200000)rawOut=rawOut.slice(-100000);outTxt+=txt;if(outFmt==='txt')term.insertAdjacentText('beforeend',txt);else renderHex();const T=$('term');T.scrollTop=T.scrollHeight}
 function natExit(d){if(!nat||d.id!==nat.id)return;const tail=decoder.decode();if(tail){outTxt+=tail;term.insertAdjacentText('beforeend',tail)}nat=null;
   const tm=fmtT(performance.now()-natT0);
-  if(d.killed)sysLine('— 已停止 —');else sysLine(`— 程序结束：退出代码 ${d.code}，用时 ${tm} —`,d.code?'err':'sys');
-  setMode('done');msg(d.killed?'已停止':'EXE 运行结束');}
+  if(d.killed)sysLine(tr('— Stopped —'));else sysLine(tr('— Finished: exit code {0} in {1} —',d.code,tm),d.code?'err':'sys');
+  setMode('done');msg(d.killed?tr('Stopped'):tr('EXE finished'));}
 if(D){
  D.onMenu(c=>{
   const A={new:()=>newFile(),open:openFiles,save:()=>saveFile(false),saveAs:()=>saveFile(true),run:doRun,step:doStep,over:doOver,cursor:doCursor,pause:doPause,stop:()=>{stop();renderState()},
@@ -1115,14 +1454,14 @@ if(D){
 }
 function aboutDlg(){
  const v=D?D.versions:{};
- modal('关于 BrainFuck IDE',`<p style="margin-top:0">一个带调试器的 BrainFuck 集成开发环境，内置解释器，并集成 bfc 优化编译器，可以把程序编译成原生 Windows EXE。</p>
- <table class="kt"><tr><td>版本</td><td>${esc(v.app||'')}</td></tr><tr><td>${esc(v.shellName||'Electron')}</td><td>${esc(v.shellVersion||v.electron||'')}</td></tr><tr><td>编译器</td><td>${esc(ccInfo&&ccInfo.ok?ccInfo.line:'未检测到 gcc')}</td></tr></table>`,[{t:'好的',pri:1}]);
+ modal(tr('About BrainFuck IDE'),`<p style="margin-top:0">${tr('A BrainFuck IDE with a debugger, a built-in interpreter and the bfc optimizing compiler, which turns programs into native Windows EXE files.')}</p>
+ <table class="kt"><tr><td>${tr('Version')}</td><td>${esc(v.app||'')}</td></tr><tr><td>${esc(v.shellName||'Electron')}</td><td>${esc(v.shellVersion||v.electron||'')}</td></tr><tr><td>${tr('Compiler')}</td><td>${esc(ccInfo&&ccInfo.ok?ccInfo.line:tr('gcc not detected'))}</td></tr></table>`,[{t:tr('OK'),pri:1}]);
 }
 // drag & drop files
 document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
 document.addEventListener('drop',async e=>{
  if(!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();
- const list=[];for(const f of e.dataTransfer.files){const p=D?D.pathFor(f):'';list.push({name:f.name,code:await f.text(),path:p||''})}
+ const list=[];for(const f of e.dataTransfer.files){const p=D?D.pathFor(f):'';list.push({name:f.name,code:await readText(f),path:p||''})}
  for(const x of list){if(x.path)openList([x]);else newFile(x.name,x.code)}
 });
 
@@ -1132,7 +1471,7 @@ function boot(data){
  if(!d){try{d=JSON.parse(localStorage.getItem('bfide.v1')||'null')}catch(e){}}
  if(d&&d.files&&d.files.length){S={...S,...d,cfg:{...DEF_CFG,...d.cfg}}}
  else{
-  S.files=[{id:uid(),name:'hello.bf',code:EX[0].c,bp:[7]},{id:uid(),name:'triangle.bf',code:EX[6].c,bp:[]}];
+  S.files=[{id:uid(),name:'hello.bf',code:ex(EX[0]).c,bp:[7]},{id:uid(),name:'triangle.bf',code:ex(EX[6]).c,bp:[]}];
   S.cur=S.files[0].id;S.input='';
  }
  if(!S.files.find(f=>f.id===S.cur))S.cur=S.files[0].id;

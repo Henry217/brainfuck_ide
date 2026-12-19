@@ -10,8 +10,8 @@
   const D = {
     versions: { shellName: 'Tauri', shellVersion: '', app: '' },
     open: () => inv('open_files'),
-    save: (o) => inv('save_file', { path: o.path, code: o.code }),
-    saveAs: (o) => inv('save_as', { name: o.name, code: o.code, path: o.path || '' }),
+    save: (o) => inv('save_file', { path: o.path, code: o.code, enc: o.enc || '' }),
+    saveAs: (o) => inv('save_as', { name: o.name, code: o.code, path: o.path || '', enc: o.enc || '' }),
     saveText: (o) => inv('save_text', { name: o.name, text: o.text }),
     showItem: (p) => inv('show_item', { path: p }),
     detect: (cc) => inv('detect', { pref: cc || '' }),
@@ -23,6 +23,7 @@
     eof: (id) => inv('run_eof', { id }),
     kill: (id) => inv('run_kill', { id }),
     console: (exe) => inv('run_console', { exe }),
+    setLang: (lang) => inv('set_lang', { lang }),
     pathFor: () => '',
     ready: () => { inv('ready').then(deliver); },
     onData: (cb) => listen('run:data', safe((e) => cb({ id: e.payload.id, chunk: new Uint8Array(e.payload.chunk) }))),

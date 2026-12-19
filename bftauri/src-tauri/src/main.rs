@@ -1,13 +1,15 @@
 // BrainFuck IDE - Tauri backend
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use encoding_rs::{Encoding, GB18030, WINDOWS_1252};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::mpsc::{channel, Sender};
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -30,7 +32,8 @@ fn hidden(program: impl AsRef<std::ffi::OsStr>) -> Command {
 }
 
 struct Proc {
-    stdin: Option<ChildStdin>,
+    /// Feeds the thread that owns the child's stdin; dropping it closes stdin.
+    stdin: Option<Sender<Vec<u8>>>,
     pid: u32,
     killed: bool,
 }
@@ -40,6 +43,18 @@ struct AppState {
     procs: Mutex<HashMap<u32, Proc>>,
     seq: AtomicU32,
     argv_files: Mutex<Vec<FileOut>>,
+    /// UI language: false = English (default), true = Simplified Chinese.
+    zh: AtomicBool,
+}
+
+impl AppState {
+    fn tr<'a>(&self, en: &'a str, zh: &'a str) -> &'a str {
+        if self.zh.load(Ordering::Relaxed) { zh } else { en }
+    }
+}
+
+fn tr<'a>(app: &AppHandle, en: &'a str, zh: &'a str) -> &'a str {
+    app.state::<AppState>().tr(en, zh)
 }
 
 #[derive(Serialize, Clone, Default)]
@@ -51,6 +66,8 @@ struct FileOut {
     #[serde(skip_serializing_if = "Option::is_none")]
     code: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    enc: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
 }
 
@@ -60,6 +77,9 @@ struct Saved {
     path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     name: Option<String>,
+    /// Encoding actually written; differs from the requested one if the text did not fit it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    enc: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<String>,
 }
@@ -118,14 +138,109 @@ fn file_name(p: &Path) -> String {
     p.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
+// ---------------------------------------------------------------- text encodings
+
+const UTF8: &str = "UTF-8";
+const UTF16LE: &str = "UTF-16LE";
+const UTF16BE: &str = "UTF-16BE";
+
+/// The encoding of the system's ANSI code page, if it is a legacy one.
+#[cfg(windows)]
+fn system_encoding() -> Option<&'static Encoding> {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetACP() -> u32;
+    }
+    let label = match unsafe { GetACP() } {
+        874 => "windows-874".to_string(),
+        932 => "shift_jis".to_string(),
+        936 => "gbk".to_string(),
+        949 => "euc-kr".to_string(),
+        950 => "big5".to_string(),
+        n @ 1250..=1258 => format!("windows-{}", n),
+        _ => return None,
+    };
+    Encoding::for_label(label.as_bytes())
+}
+#[cfg(not(windows))]
+fn system_encoding() -> Option<&'static Encoding> {
+    None
+}
+
+fn utf16_bytes(text: &str, le: bool) -> Vec<u8> {
+    let bom = if text.starts_with('\u{feff}') { None } else { Some(0xfeff) };
+    bom.into_iter()
+        .chain(text.encode_utf16())
+        .flat_map(|u| if le { u.to_le_bytes() } else { u.to_be_bytes() })
+        .collect()
+}
+
+/// Decode a file without losing anything: the returned encoding always turns the text back
+/// into the same bytes, so saving never damages the parts the user did not touch.
+fn decode_text(b: &[u8]) -> (String, &'static str) {
+    if let Ok(s) = std::str::from_utf8(b) {
+        return (s.to_string(), UTF8);
+    }
+    if b.len() % 2 == 0 && (b.starts_with(&[0xff, 0xfe]) || b.starts_with(&[0xfe, 0xff])) {
+        let le = b[0] == 0xff;
+        let units: Vec<u16> = b
+            .chunks_exact(2)
+            .map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) })
+            .collect();
+        if let Ok(s) = String::from_utf16(&units) {
+            return (s, if le { UTF16LE } else { UTF16BE });
+        }
+    }
+    for e in system_encoding().into_iter().chain([GB18030, WINDOWS_1252]) {
+        if let Some(s) = e.decode_without_bom_handling_and_without_replacement(b) {
+            let (back, _, bad) = e.encode(&s);
+            if !bad && back.as_ref() == b {
+                return (s.into_owned(), e.name());
+            }
+        }
+    }
+    // not reached: windows-1252 maps every byte both ways
+    (String::from_utf8_lossy(b).into_owned(), UTF8)
+}
+
+/// Encode for saving; falls back to UTF-8 when the text has characters `enc` cannot hold.
+fn encode_text(text: &str, enc: &str) -> (Vec<u8>, &'static str) {
+    match enc {
+        UTF16LE => return (utf16_bytes(text, true), UTF16LE),
+        UTF16BE => return (utf16_bytes(text, false), UTF16BE),
+        _ => {}
+    }
+    if let Some(e) = Encoding::for_label(enc.as_bytes()) {
+        if e.output_encoding() == e {
+            let (b, _, bad) = e.encode(text);
+            if !bad {
+                return (b.into_owned(), e.name());
+            }
+        }
+    }
+    (text.as_bytes().to_vec(), UTF8)
+}
+
+fn write_text(p: &Path, text: &str, enc: &str) -> Saved {
+    let (bytes, used) = encode_text(text, enc);
+    match fs::write(p, bytes) {
+        Ok(_) => Saved { path: Some(p2s(p)), name: Some(file_name(p)), enc: Some(used.into()), error: None },
+        Err(e) => Saved { error: Some(e.to_string()), ..Default::default() },
+    }
+}
+
 fn read_one(p: &Path) -> FileOut {
     match fs::read(p) {
-        Ok(b) => FileOut {
-            path: Some(p2s(p)),
-            name: Some(file_name(p)),
-            code: Some(String::from_utf8_lossy(&b).into_owned()),
-            error: None,
-        },
+        Ok(b) => {
+            let (code, enc) = decode_text(&b);
+            FileOut {
+                path: Some(p2s(p)),
+                name: Some(file_name(p)),
+                code: Some(code),
+                enc: Some(enc.into()),
+                error: None,
+            }
+        }
         Err(e) => FileOut { error: Some(format!("{}: {}", p2s(p), e)), ..Default::default() },
     }
 }
@@ -162,12 +277,21 @@ fn bfc_path(app: &AppHandle) -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("bfc.exe"))
 }
 
+fn temp_base() -> PathBuf {
+    std::env::temp_dir().join("bfide")
+}
+
+/// Used instead of `temp_base` when that path is not plain ASCII.
+fn public_base() -> PathBuf {
+    let public = std::env::var("PUBLIC").unwrap_or_else(|_| "C:\\Users\\Public".into());
+    PathBuf::from(public).join("bfide-tmp")
+}
+
 /// A fresh temp folder whose path is plain ASCII, so bfc and gcc (narrow-char APIs) can use it.
 fn work_dir(state: &AppState) -> std::io::Result<PathBuf> {
-    let mut base = std::env::temp_dir().join("bfide");
+    let mut base = temp_base();
     if !p2s(&base).is_ascii() {
-        let public = std::env::var("PUBLIC").unwrap_or_else(|_| "C:\\Users\\Public".into());
-        base = PathBuf::from(public).join("bfide-tmp");
+        base = public_base();
     }
     fs::create_dir_all(&base)?;
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
@@ -178,16 +302,21 @@ fn work_dir(state: &AppState) -> std::io::Result<PathBuf> {
 }
 
 fn clean_old() {
-    let base = std::env::temp_dir().join("bfide");
-    if let Ok(rd) = fs::read_dir(&base) {
-        for e in rd.flatten() {
-            if let Ok(m) = e.metadata() {
-                if let Ok(t) = m.modified() {
-                    if t.elapsed().map(|d| d.as_secs() > 86400).unwrap_or(false) {
-                        let _ = fs::remove_dir_all(e.path());
-                    }
-                }
-            }
+    for base in [temp_base(), public_base()] {
+        clean_dir(&base, 86400);
+    }
+}
+
+/// Remove the work folders (`t-*`) in `base` that are older than `max_age` seconds.
+fn clean_dir(base: &Path, max_age: u64) {
+    let Ok(rd) = fs::read_dir(base) else { return };
+    for e in rd.flatten() {
+        if !e.file_name().to_string_lossy().starts_with("t-") {
+            continue;
+        }
+        let age = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
+        if age.map(|d| d.as_secs() > max_age).unwrap_or(false) {
+            let _ = fs::remove_dir_all(e.path());
         }
     }
 }
@@ -213,10 +342,10 @@ async fn open_files(app: AppHandle) -> Option<Vec<FileOut>> {
     let picked = app
         .dialog()
         .file()
-        .set_title("打开")
+        .set_title(tr(&app, "Open", "打开"))
         .add_filter("BrainFuck", BF_EXT)
-        .add_filter("文本文件", &["txt"])
-        .add_filter("所有文件", &["*"])
+        .add_filter(tr(&app, "Text files", "文本文件"), &["txt"])
+        .add_filter(tr(&app, "All files", "所有文件"), &["*"])
         .blocking_pick_files()?;
     Some(
         picked
@@ -233,17 +362,13 @@ fn read_files(paths: Vec<String>) -> Vec<FileOut> {
 }
 
 #[tauri::command]
-fn save_file(path: String, code: String) -> Saved {
-    let p = PathBuf::from(&path);
-    match fs::write(&p, code) {
-        Ok(_) => Saved { path: Some(path), name: Some(file_name(&p)), error: None },
-        Err(e) => Saved { error: Some(e.to_string()), ..Default::default() },
-    }
+fn save_file(path: String, code: String, enc: String) -> Saved {
+    write_text(Path::new(&path), &code, &enc)
 }
 
 #[tauri::command]
-async fn save_as(app: AppHandle, name: String, code: String, path: String) -> Option<Saved> {
-    let mut d = app.dialog().file().set_title("另存为").add_filter("BrainFuck", BF_EXT).add_filter("所有文件", &["*"]);
+async fn save_as(app: AppHandle, name: String, code: String, path: String, enc: String) -> Option<Saved> {
+    let mut d = app.dialog().file().set_title(tr(&app, "Save As", "另存为")).add_filter("BrainFuck", BF_EXT).add_filter(tr(&app, "All files", "所有文件"), &["*"]);
     let cur = PathBuf::from(&path);
     if !path.is_empty() {
         if let Some(dir) = cur.parent() {
@@ -258,10 +383,7 @@ async fn save_as(app: AppHandle, name: String, code: String, path: String) -> Op
         d = d.set_directory(documents(&app)).set_file_name(n);
     }
     let p = d.blocking_save_file()?.into_path().ok()?;
-    Some(match fs::write(&p, code) {
-        Ok(_) => Saved { path: Some(p2s(&p)), name: Some(file_name(&p)), error: None },
-        Err(e) => Saved { error: Some(e.to_string()), ..Default::default() },
-    })
+    Some(write_text(&p, &code, &enc))
 }
 
 #[tauri::command]
@@ -269,16 +391,13 @@ async fn save_text(app: AppHandle, name: String, text: String) -> Option<Saved> 
     let p = app
         .dialog()
         .file()
-        .set_title("另存为")
+        .set_title(tr(&app, "Save As", "另存为"))
         .set_directory(documents(&app))
         .set_file_name(name)
         .blocking_save_file()?
         .into_path()
         .ok()?;
-    Some(match fs::write(&p, text) {
-        Ok(_) => Saved { path: Some(p2s(&p)), name: Some(file_name(&p)), error: None },
-        Err(e) => Saved { error: Some(e.to_string()), ..Default::default() },
-    })
+    Some(write_text(&p, &text, UTF8))
 }
 
 #[tauri::command]
@@ -393,7 +512,7 @@ async fn detect(app: AppHandle, pref: String) -> Detect {
 
 #[tauri::command]
 async fn browse_cc(app: AppHandle) -> Option<String> {
-    let p = app.dialog().file().set_title("选择 gcc.exe").add_filter("gcc", &["exe"]).blocking_pick_file()?;
+    let p = app.dialog().file().set_title(tr(&app, "Select gcc.exe", "选择 gcc.exe")).add_filter("gcc", &["exe"]).blocking_pick_file()?;
     p.into_path().ok().map(|p| p2s(&p))
 }
 
@@ -419,10 +538,10 @@ async fn choose_exe(app: AppHandle, src_path: String, name: String, ask: bool) -
     let p = app
         .dialog()
         .file()
-        .set_title("保存编译出的程序")
+        .set_title(tr(&app, "Save compiled program", "保存编译出的程序"))
         .set_directory(dir)
         .set_file_name(format!("{}.exe", base))
-        .add_filter("可执行文件", &["exe"])
+        .add_filter(tr(&app, "Executables", "可执行文件"), &["exe"])
         .blocking_save_file()?;
     p.into_path().ok().map(|p| p2s(&p))
 }
@@ -439,7 +558,7 @@ async fn compile(
 ) -> Result<CompileRes, String> {
     let bfc = bfc_path(&app);
     if !bfc.is_file() {
-        return Ok(CompileRes { log: format!("找不到 bfc.exe：{}", p2s(&bfc)), ..Default::default() });
+        return Ok(CompileRes { log: format!("{}{}", state.tr("bfc.exe not found: ", "找不到 bfc.exe："), p2s(&bfc)), ..Default::default() });
     }
     let dir = work_dir(&state).map_err(|e| e.to_string())?;
     let bf = dir.join("prog.bf");
@@ -468,10 +587,10 @@ async fn compile(
             o.status.success(),
             format!("{}{}", String::from_utf8_lossy(&o.stderr), String::from_utf8_lossy(&o.stdout)).trim().to_string(),
         ),
-        Err(e) => (false, format!("无法启动 bfc：{}", e)),
+        Err(e) => (false, format!("{}{}", state.tr("Cannot start bfc: ", "无法启动 bfc："), e)),
     };
     if !ok || !target.is_file() {
-        let log = if log.is_empty() { "bfc 没有生成输出文件".to_string() } else { log };
+        let log = if log.is_empty() { state.tr("bfc produced no output file", "bfc 没有生成输出文件").to_string() } else { log };
         return Ok(CompileRes { ok: false, ms, log, ..Default::default() });
     }
     if emit {
@@ -485,7 +604,13 @@ async fn compile(
             return Ok(CompileRes {
                 ok: false,
                 ms,
-                log: format!("无法写入 {}：{}\n（如果这个程序正在运行，请先关闭它）", o, e),
+                log: format!(
+                    "{} {}: {}\n{}",
+                    state.tr("Cannot write", "无法写入"),
+                    o,
+                    e,
+                    state.tr("(If this program is running, close it first.)", "（如果这个程序正在运行，请先关闭它）")
+                ),
                 ..Default::default()
             });
         }
@@ -496,6 +621,19 @@ async fn compile(
 }
 
 // ---------------------------------------------------------------- commands: running programs
+
+/// Write everything sent to the returned channel to `w`, and close it when the sender is dropped.
+fn feed_stdin<W: Write + Send + 'static>(mut w: W) -> Sender<Vec<u8>> {
+    let (tx, rx) = channel::<Vec<u8>>();
+    thread::spawn(move || {
+        for data in rx {
+            if w.write_all(&data).and_then(|_| w.flush()).is_err() {
+                break;
+            }
+        }
+    });
+    tx
+}
 
 #[tauri::command]
 fn run_start(app: AppHandle, state: State<'_, AppState>, exe: String, input: Vec<u8>, close_stdin: bool) -> RunStart {
@@ -510,12 +648,10 @@ fn run_start(app: AppHandle, state: State<'_, AppState>, exe: String, input: Vec
         Err(e) => return RunStart { error: Some(e.to_string()), ..Default::default() },
     };
     let id = state.seq.fetch_add(1, Ordering::SeqCst) + 1;
-    let mut stdin = child.stdin.take();
-    if let Some(si) = stdin.as_mut() {
-        if !input.is_empty() {
-            let _ = si.write_all(&input);
-            let _ = si.flush();
-        }
+    // A thread of its own writes stdin: a full pipe must never block the UI or the output readers.
+    let mut stdin = child.stdin.take().map(feed_stdin);
+    if let Some(tx) = &stdin {
+        let _ = tx.send(input);
     }
     if close_stdin {
         stdin = None;
@@ -562,9 +698,8 @@ fn run_start(app: AppHandle, state: State<'_, AppState>, exe: String, input: Vec
 #[tauri::command]
 fn run_write(state: State<'_, AppState>, id: u32, text: String) {
     if let Some(p) = state.procs.lock().unwrap().get_mut(&id) {
-        if let Some(si) = p.stdin.as_mut() {
-            let _ = si.write_all(text.as_bytes());
-            let _ = si.flush();
+        if let Some(tx) = &p.stdin {
+            let _ = tx.send(text.into_bytes());
         }
     }
 }
@@ -661,53 +796,64 @@ fn ready(state: State<'_, AppState>) -> Vec<FileOut> {
 
 // ---------------------------------------------------------------- menu
 
+#[tauri::command]
+fn set_lang(app: AppHandle, state: State<'_, AppState>, lang: String) -> Result<(), String> {
+    let zh = lang == "zh";
+    if state.zh.swap(zh, Ordering::Relaxed) != zh {
+        let menu = build_menu(&app).map_err(|e| e.to_string())?;
+        app.set_menu(menu).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn build_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     // Shortcut keys are handled by the page itself; the menu only shows them.
-    let it = |id: &str, label: &str, keys: &str| {
+    let it = |id: &str, en: &str, zh: &str, keys: &str| {
+        let label = tr(app, en, zh);
         let text = if keys.is_empty() { label.to_string() } else { format!("{}\t{}", label, keys) };
         MenuItemBuilder::with_id(id, text).build(app)
     };
-    let file = SubmenuBuilder::new(app, "文件(&F)")
-        .item(&it("new", "新建", "Ctrl+N")?)
-        .item(&it("open", "打开…", "Ctrl+O")?)
+    let file = SubmenuBuilder::new(app, tr(app, "&File", "文件(&F)"))
+        .item(&it("new", "New", "新建", "Ctrl+N")?)
+        .item(&it("open", "Open…", "打开…", "Ctrl+O")?)
         .separator()
-        .item(&it("save", "保存", "Ctrl+S")?)
-        .item(&it("saveAs", "另存为…", "Ctrl+Shift+S")?)
+        .item(&it("save", "Save", "保存", "Ctrl+S")?)
+        .item(&it("saveAs", "Save As…", "另存为…", "Ctrl+Shift+S")?)
         .separator()
-        .item(&it("settings", "设置…", "Ctrl+,")?)
+        .item(&it("settings", "Settings…", "设置…", "Ctrl+,")?)
         .separator()
-        .item(&it("quit", "退出", "")?)
+        .item(&it("quit", "Exit", "退出", "")?)
         .build()?;
-    let edit = SubmenuBuilder::new(app, "编辑(&E)")
-        .item(&it("fmt", "整理格式", "")?)
-        .item(&it("min", "压缩代码", "")?)
-        .item(&it("gen", "文本转 BrainFuck…", "")?)
+    let edit = SubmenuBuilder::new(app, tr(app, "&Edit", "编辑(&E)"))
+        .item(&it("fmt", "Format Code", "整理格式", "")?)
+        .item(&it("min", "Minify Code", "压缩代码", "")?)
+        .item(&it("gen", "Text to BrainFuck…", "文本转 BrainFuck…", "")?)
         .build()?;
-    let run = SubmenuBuilder::new(app, "运行(&R)")
-        .item(&it("run", "运行 / 继续", "F8")?)
-        .item(&it("step", "单步", "F10")?)
-        .item(&it("over", "跳过循环", "F11")?)
-        .item(&it("cursor", "运行到光标", "Ctrl+F10")?)
-        .item(&it("pause", "暂停", "F6")?)
-        .item(&it("stop", "停止", "Shift+F5")?)
+    let run = SubmenuBuilder::new(app, tr(app, "&Run", "运行(&R)"))
+        .item(&it("run", "Run / Continue", "运行 / 继续", "F8")?)
+        .item(&it("step", "Step", "单步", "F10")?)
+        .item(&it("over", "Step Over Loop", "跳过循环", "F11")?)
+        .item(&it("cursor", "Run to Cursor", "运行到光标", "Ctrl+F10")?)
+        .item(&it("pause", "Pause", "暂停", "F6")?)
+        .item(&it("stop", "Stop", "停止", "Shift+F5")?)
         .separator()
-        .item(&it("bp", "切换断点", "F9")?)
+        .item(&it("bp", "Toggle Breakpoint", "切换断点", "F9")?)
         .build()?;
-    let build = SubmenuBuilder::new(app, "编译(&B)")
-        .item(&it("compile", "编译为 EXE…", "F7")?)
-        .item(&it("compileRun", "编译并运行", "Ctrl+F5")?)
-        .item(&it("console", "编译并在新控制台运行", "Ctrl+Shift+F5")?)
+    let build = SubmenuBuilder::new(app, tr(app, "&Build", "编译(&B)"))
+        .item(&it("compile", "Compile to EXE…", "编译为 EXE…", "F7")?)
+        .item(&it("compileRun", "Compile and Run", "编译并运行", "Ctrl+F5")?)
+        .item(&it("console", "Compile and Run in New Console", "编译并在新控制台运行", "Ctrl+Shift+F5")?)
         .separator()
-        .item(&it("asm", "查看生成的汇编", "")?)
-        .item(&it("csrc", "查看生成的 C 代码", "")?)
-        .item(&it("exp", "导出为 C / JavaScript / Python…", "")?)
+        .item(&it("asm", "View Generated Assembly", "查看生成的汇编", "")?)
+        .item(&it("csrc", "View Generated C Code", "查看生成的 C 代码", "")?)
+        .item(&it("exp", "Export to C / JavaScript / Python…", "导出为 C / JavaScript / Python…", "")?)
         .build()?;
-    let view = SubmenuBuilder::new(app, "视图(&V)")
-        .item(&it("fullscreen", "全屏", "")?)
+    let view = SubmenuBuilder::new(app, tr(app, "&View", "视图(&V)"))
+        .item(&it("fullscreen", "Full Screen", "全屏", "")?)
         .build()?;
-    let help = SubmenuBuilder::new(app, "帮助(&H)")
-        .item(&it("help", "帮助与快捷键", "F1")?)
-        .item(&it("about", "关于", "")?)
+    let help = SubmenuBuilder::new(app, tr(app, "&Help", "帮助(&H)"))
+        .item(&it("help", "Help and Shortcuts", "帮助与快捷键", "F1")?)
+        .item(&it("about", "About", "关于", "")?)
         .build()?;
     MenuBuilder::new(app).items(&[&file, &edit, &run, &build, &view, &help]).build()
 }
@@ -762,7 +908,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             open_files, read_files, save_file, save_as, save_text, show_item, detect, browse_cc, choose_exe, compile,
-            run_start, run_write, run_eof, run_kill, run_console, app_info, ready, test_log
+            run_start, run_write, run_eof, run_kill, run_console, app_info, ready, set_lang, test_log
         ])
         .build(tauri::generate_context!())
         .expect("failed to start BrainFuck IDE")
@@ -775,4 +921,69 @@ fn main() {
                 }
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn round_trip(bytes: &[u8]) -> (String, &'static str) {
+        let (text, enc) = decode_text(bytes);
+        assert_eq!(encode_text(&text, enc), (bytes.to_vec(), enc));
+        (text, enc)
+    }
+
+    #[test]
+    fn files_survive_open_and_save() {
+        assert_eq!(round_trip("+ 中文".as_bytes()), ("+ 中文".into(), UTF8));
+        round_trip(b"\xef\xbb\xbf+."); // UTF-8 with BOM
+        round_trip(b"+ \xd6\xd0\xce\xc4 ."); // GBK
+        round_trip(b"+ \x93\xfa\x96\x7b ."); // Shift_JIS
+        round_trip(b"caf\xe9 +."); // windows-1252
+        let all: Vec<u8> = (0..=255).collect();
+        round_trip(&all);
+        assert_eq!(round_trip(b"\xff\xfe+\0-N").1, UTF16LE);
+        assert_eq!(round_trip(b"\xfe\xff\0+N-").1, UTF16BE);
+    }
+
+    #[test]
+    fn text_that_does_not_fit_is_saved_as_utf8() {
+        assert_eq!(encode_text("中", "windows-1252"), ("中".as_bytes().to_vec(), UTF8));
+        assert_eq!(encode_text("中", "gb18030").0, b"\xd6\xd0");
+        assert_eq!(encode_text("中", "").1, UTF8);
+    }
+
+    #[test]
+    fn large_input_is_queued_without_blocking() {
+        struct Stuck(std::sync::mpsc::Receiver<()>);
+        impl Write for Stuck {
+            fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+                let _ = self.0.recv();
+                Ok(b.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let (release, wait) = channel();
+        let tx = feed_stdin(Stuck(wait));
+        for _ in 0..4 {
+            tx.send(vec![0; 1 << 20]).unwrap();
+        }
+        drop(release);
+    }
+
+    #[test]
+    fn only_old_work_folders_are_removed() {
+        let base = std::env::temp_dir().join(format!("bfide-test-{}", std::process::id()));
+        for d in ["t-1", "other"] {
+            fs::create_dir_all(base.join(d)).unwrap();
+        }
+        clean_dir(&base, 3600);
+        assert!(base.join("t-1").is_dir());
+        thread::sleep(std::time::Duration::from_millis(1100));
+        clean_dir(&base, 0);
+        assert!(!base.join("t-1").exists() && base.join("other").is_dir());
+        fs::remove_dir_all(&base).unwrap();
+    }
 }
