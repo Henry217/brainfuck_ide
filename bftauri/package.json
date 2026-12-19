@@ -1,0 +1,14 @@
+{
+  "name": "bfide-tauri",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build:web": "node build-web.mjs",
+    "tauri": "tauri",
+    "dist": "node build-web.mjs && tauri build",
+    "dist:gnu": "node build-web.mjs && tauri build --runner cargo --target x86_64-pc-windows-gnu"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

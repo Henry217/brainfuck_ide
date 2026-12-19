@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrainFuck IDE</title>
+<meta name="claude:search" content="一个在浏览器里运行的 BrainFuck 集成开发环境：带语法高亮的代码编辑器、断点与单步调试器、内存纸带可视化、输入输出终端和多文件管理。界面采用白色与翡翠绿配色，支持深色模式。也叫 BF 解释器、Brainfuck playground、esolang IDE。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e3f3ea);--mut:light-dark(#5d6d65,#86a394);
+--line:light-dark(#e2e8e4,#14302a);--panel:light-dark(#f5f8f6,#071c14);--panel2:light-dark(#eef3f0,#0a2419);
+--em:#00a86b;--emk:light-dark(#007a4d,#3fd69c);--emt:light-dark(#d8f3e7,#0c3a28);
+--pink:light-dark(#ffd6e0,#47202c);--pinkk:light-dark(#8a1d40,#ffc2d2);
+--add:light-dark(#007a4d,#4fe0a6);--mov:light-dark(#1d5fd0,#82b4ff);--loop:light-dark(#c2185b,#ff8fb5);--io:light-dark(#b05a00,#ffc46b);--hash:light-dark(#d0021b,#ff6b6b);
+--warn:light-dark(#b42318,#ff8a80);
+--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--fs:14px;--lh:22px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Schibsted Grotesk',system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* header */
+header{background:var(--em);color:#03130c;display:flex;align-items:stretch;gap:8px;padding:0 max(12px,env(safe-area-inset-left));min-height:48px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.01em;white-space:nowrap;padding-right:8px}
+.logo b{display:inline-grid;place-items:center;width:30px;height:30px;background:#03130c;color:var(--em);border-radius:7px;font:700 14px var(--mono)}
+#tabs{display:flex;align-items:flex-end;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none;padding-top:8px}
+.tab{display:flex;align-items:center;gap:4px;height:40px;padding:0 6px 0 14px;border-radius:9px 9px 0 0;background:rgba(3,19,12,.12);border:0;white-space:nowrap;font-weight:600;color:#03130c;flex:none}
+.tab.on{background:var(--bg);color:var(--ink)}
+.tab .x{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;opacity:.55}
+.tab .x:hover{opacity:1;background:rgba(127,127,127,.2)}
+.tab input{width:120px;border:1px solid var(--em);border-radius:5px;padding:2px 6px;background:var(--bg)}
+#newTab{background:transparent;border:0;height:40px;width:40px;display:grid;place-items:center;color:#03130c;flex:none;border-radius:9px 9px 0 0}
+#newTab:hover{background:rgba(3,19,12,.12)}
+.hbtn{background:transparent;border:0;color:#03130c;display:flex;align-items:center;gap:6px;padding:0 10px;font-weight:600;border-radius:8px;margin:6px 0}
+.hbtn:hover{background:rgba(3,19,12,.12)}
+
+/* toolbar */
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px max(12px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--bg)}
+.btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--panel2)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.pri{background:var(--em);border-color:var(--em);color:#03130c}
+.btn.pri:hover:not(:disabled){background:#00bf7a}
+.btn.ic{padding:0;width:38px;justify-content:center}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px}
+.grow{flex:1}
+select.btn{padding-right:8px}
+.menu{position:relative}
+.pop{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:230px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);padding:6px;display:none}
+.pop.r{left:auto;right:0}
+.pop.open{display:block}
+.pop button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:9px 12px;gap:1px}
+.pop button:hover{background:var(--panel2)}
+.pop button small{color:var(--mut);font-size:13px}
+.desk{display:none!important}
+body.isdesk .btn.desk,body.isdesk .sep.desk{display:inline-flex!important}
+body.isdesk .pop button.desk{display:flex!important}
+body.isdesk span.desk,body.isdesk div.desk{display:block!important}
+body.isdesk #stCc.desk{display:inline-flex!important}
+#stCc{cursor:pointer;align-items:center;gap:5px}
+#stCc:hover{color:var(--ink)}
+.tab .dot{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.7;margin-left:2px}
+#termOut .lnk{color:#7fe3b5;text-decoration:underline;cursor:pointer;background:none;border:0;padding:0;font:inherit}
+.f input[type=text]{width:100%;height:42px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 10px;font:15px var(--mono)}
+.f .row{display:flex;gap:8px}
+.f .row .btn{height:42px}
+.fg hr{grid-column:1/-1;border:0;border-top:1px solid var(--line);margin:4px 0}
+.fg h4{grid-column:1/-1;margin:0;font-size:15px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;margin:10px 0}
+.note code{font:13px var(--mono);background:var(--panel2);padding:1px 5px;border-radius:4px}
+
+/* main */
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,440px);min-height:0}
+#edWrap{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.ed{flex:1;display:flex;min-height:0;position:relative;background:var(--bg)}
+.gut{width:58px;flex:none;overflow:hidden;background:var(--panel);border-right:1px solid var(--line);position:relative;cursor:pointer;user-select:none}
+#gutIn{position:absolute;left:0;right:0;top:0;padding-top:12px;font:var(--fs)/var(--lh) var(--mono);color:var(--mut)}
+#gutIn div{height:var(--lh);padding-right:10px;text-align:right;position:relative;font-size:12px}
+#gutIn div.bp::before{content:"";position:absolute;left:8px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--hash)}
+#gutIn div.cl{color:var(--ink);font-weight:700;background:var(--emt)}
+#gutIn div:hover::after{content:"";position:absolute;left:8px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;border:1.5px solid var(--hash);opacity:.6}
+.code{flex:1;position:relative;overflow:hidden}
+#hl,#src{position:absolute;inset:0;margin:0;padding:12px 16px 40px;font:var(--fs)/var(--lh) var(--mono);white-space:pre;tab-size:4;border:0;letter-spacing:0}
+#hl{overflow:hidden;pointer-events:none;color:var(--mut)}
+#hlc{display:block;will-change:transform}
+#src{color:transparent;background:transparent;caret-color:var(--ink);resize:none;outline:none;overflow:auto;-webkit-text-fill-color:transparent}
+#src::selection{background:rgba(0,168,107,.28)}
+.c-a{color:var(--add);font-weight:600}.c-m{color:var(--mov);font-weight:600}.c-l{color:var(--loop);font-weight:700}.c-i{color:var(--io);font-weight:700}.c-h{color:var(--hash);font-weight:700}
+.c-c{font-style:italic}
+.cur{background:var(--em);color:#03130c!important;border-radius:3px;box-shadow:0 0 0 2px var(--em)}
+.bm{background:var(--pink);color:var(--pinkk)!important;border-radius:3px;outline:1px solid var(--loop)}
+.er{text-decoration:wavy underline var(--warn);background:rgba(255,80,80,.18)}
+#status{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:6px 14px;font-size:13px;color:var(--mut);background:var(--panel);border-top:1px solid var(--line);min-height:32px}
+#status b{color:var(--ink);font-weight:600}
+#stMode{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
+#stMode i{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+[data-mode=running] #stMode i{background:var(--em);animation:pulse 1s infinite}
+[data-mode=paused] #stMode i,[data-mode=input] #stMode i{background:var(--io)}
+[data-mode=error] #stMode i{background:var(--warn)}
+[data-mode=done] #stMode i{background:var(--mov)}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.okb{color:var(--emk)!important}.bad{color:var(--warn)!important}
+
+/* side */
+aside{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.sec{border-bottom:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.sh{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;font-weight:700;font-size:14px}
+.sh .grow{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:none;padding:4px 9px;font-size:13px;font-weight:600;color:var(--mut);min-height:30px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.mini{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 9px;font-size:13px;font-weight:600;min-height:30px;display:inline-flex;align-items:center;gap:5px}
+.mini:hover{background:var(--panel2)}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+#stats div{background:var(--bg);padding:8px 12px}
+#stats small{display:block;font-size:12px;color:var(--mut)}
+#stats b{font:700 16px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#memSec{flex:1.15}
+#mem{overflow:auto;padding:10px 12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px;align-content:start;flex:1}
+.cell{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 2px 5px;text-align:center;font-family:var(--mono);position:relative;cursor:pointer}
+.cell:hover{border-color:var(--em)}
+.cell small{display:block;font-size:10.5px;color:var(--mut);line-height:1.3}
+.cell b{display:block;font-size:15px;line-height:1.35}
+.cell em{display:block;font-style:normal;font-size:11px;color:var(--mut);height:15px;line-height:15px;overflow:hidden}
+.cell.nz{background:var(--emt);border-color:transparent}
+.cell.p{background:var(--pink);border-color:var(--loop);color:var(--pinkk)}
+.cell.p small,.cell.p em{color:var(--pinkk)}
+.cell.p::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--loop);border-bottom:0}
+#ioSec{flex:1;border-bottom:0}
+#inp{margin:0 12px;height:56px;resize:vertical;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 10px;font:14px/1.45 var(--mono);outline:none}
+#inp:focus{border-color:var(--em)}
+#term{flex:1;margin:0 12px 12px;background:#06150f;border:1px solid var(--line);color:#d9f5e6;border-radius:10px;padding:10px 12px;font:14px/1.5 var(--mono);overflow:auto;white-space:pre-wrap;word-break:break-all;min-height:90px;position:relative}
+#termOut{white-space:pre-wrap}
+#termOut .sys{color:#7fe3b5;font-style:italic}
+#termOut .err{color:#ff8a80}
+#tin{display:none;align-items:center;gap:6px;margin-top:4px}
+#tin.on{display:flex}
+#tin span{color:var(--em);font-weight:700}
+#tinIn{flex:1;background:transparent;border:0;border-bottom:1px dashed #3a6; color:#fff;font:16px var(--mono);outline:none;padding:2px 0}
+.empty{color:#6c8f7e}
+
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(2,12,8,.5);display:none;place-items:center;z-index:50;padding:16px}
+#modal.on{display:grid}
+.dlg{background:var(--bg);border-radius:16px;width:min(680px,100%);max-height:calc(100% - 20px);display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden}
+.dlg>h2{margin:0;padding:18px 22px 6px;font-size:22px;font-weight:800;display:flex;align-items:center}
+.dlg>h2 span{flex:1}
+.dbody{padding:10px 22px 20px;overflow:auto}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;padding:12px 22px;border-top:1px solid var(--line);background:var(--panel)}
+.fg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 18px}
+.f label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.f small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.f select,.f input[type=number]{width:100%;height:42px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 10px;font-size:16px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--em)}
+.dlg textarea{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:10px;font:14px/1.5 var(--mono);resize:vertical}
+.dlg pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.5 var(--mono);overflow:auto;max-height:46vh;margin:10px 0 0;white-space:pre}
+.kt{width:100%;border-collapse:collapse;font-size:14px}
+.kt td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.kt td:first-child{width:42%}
+kbd{font:600 12px var(--mono);background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+.cmdg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;margin:6px 0 16px}
+.cmdg div{display:flex;gap:10px;align-items:baseline}
+.cmdg code{font:700 18px var(--mono);width:20px}
+h3{font-size:16px;margin:14px 0 6px}
+#toast{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-weight:600;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+#cellEd{position:fixed;z-index:40;background:var(--bg);border:1px solid var(--em);border-radius:10px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none;gap:6px;align-items:center}
+#cellEd.on{display:flex}
+#cellEd input{width:90px;height:36px;border:1px solid var(--line);border-radius:7px;padding:0 8px;font:16px var(--mono);background:var(--bg)}
+
+@media (max-width:980px){
+ body{overflow:auto;height:auto;min-height:100%}
+ html{height:auto}
+ main{grid-template-columns:minmax(0,1fr);display:block}
+ #edWrap{height:62vh;min-height:360px;border-right:0}
+ aside{border-top:1px solid var(--line)}
+ #memSec{max-height:340px}
+ #term{min-height:180px}
+ .lbl{display:none}
+ .logo span{display:none}
+}
+@media (max-width:600px){#stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fg{grid-template-columns:minmax(0,1fr)}.cmdg{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body data-mode="idle">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-step" viewBox="0 0 24 24"><path d="M5 5v14M10 6l9 6-9 6z"/></symbol>
+<symbol id="i-over" viewBox="0 0 24 24"><path d="M4 14a8 8 0 0 1 15-4"/><path d="M20 5v5h-5"/><circle cx="12" cy="18" r="2"/></symbol>
+<symbol id="i-cursor" viewBox="0 0 24 24"><path d="M4 12h11M11 7l5 5-5 5M20 5v14"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></symbol>
+<symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8M3 21l6-6"/><path d="M9.5 9.5L4 4"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
+</svg>
+
+<header>
+ <div class="logo"><b>[&gt;]</b><span>BrainFuck IDE</span></div>
+ <div id="tabs" role="tablist"></div>
+ <button id="newTab" title="新建文件" aria-label="新建文件"><svg class="i"><use href="#i-plus"/></svg></button>
+ <button class="hbtn" id="helpBtn" title="帮助与快捷键"><svg class="i"><use href="#i-help"/></svg><span class="lbl">帮助</span></button>
+</header>
+
+<div id="bar">
+ <button class="btn pri" id="bRun" title="运行 / 继续 (Ctrl+Enter, F8)"><svg class="i"><use href="#i-play"/></svg><span id="runLbl">运行</span></button>
+ <button class="btn" id="bStep" title="单步 (F10)"><svg class="i"><use href="#i-step"/></svg><span class="lbl">单步</span></button>
+ <button class="btn" id="bOver" title="跳过循环 (F11)"><svg class="i"><use href="#i-over"/></svg><span class="lbl">跳过循环</span></button>
+ <button class="btn" id="bCursor" title="运行到光标 (Ctrl+F10)"><svg class="i"><use href="#i-cursor"/></svg><span class="lbl">到光标</span></button>
+ <button class="btn ic" id="bPause" title="暂停 (F6)" aria-label="暂停"><svg class="i"><use href="#i-pause"/></svg></button>
+ <button class="btn ic" id="bStop" title="停止 (Shift+F5)" aria-label="停止"><svg class="i"><use href="#i-stop"/></svg></button>
+ <span class="sep"></span>
+ <select class="btn" id="speed" title="执行速度" aria-label="执行速度">
+  <option value="0">全速</option><option value="2000">2000 步/秒</option><option value="300">300 步/秒</option><option value="60">60 步/秒</option><option value="15">15 步/秒</option><option value="4">4 步/秒</option>
+ </select>
+ <span class="sep desk"></span>
+ <button class="btn desk" id="bComp" title="编译为 EXE (F7)"><svg class="i"><use href="#i-cpu"/></svg><span class="lbl">编译</span></button>
+ <button class="btn desk" id="bCompRun" title="编译并运行 (Ctrl+F5)"><svg class="i"><use href="#i-bolt"/></svg><span class="lbl">编译并运行</span></button>
+ <span class="grow"></span>
+ <div class="menu"><button class="btn" id="exBtn"><svg class="i"><use href="#i-book"/></svg><span class="lbl">示例</span></button><div class="pop r" id="exPop"></div></div>
+ <div class="menu"><button class="btn" id="toolBtn"><svg class="i"><use href="#i-tool"/></svg><span class="lbl">工具</span></button>
+  <div class="pop r" id="toolPop">
+   <button data-t="gen">文本转 BrainFuck<small>把任意文字（含中文）生成为 BF 代码</small></button>
+   <button data-t="fmt">整理格式<small>按循环层级缩进，移除注释</small></button>
+   <button data-t="min">压缩代码<small>只保留 8 个指令字符</small></button>
+   <button data-t="exp">导出为 C / JavaScript / Python<small>把程序翻译成其他语言</small></button>
+   <button data-t="asm" class="desk">查看生成的汇编<small>bfc 输出的 x86-64 汇编代码</small></button>
+   <button data-t="csrc" class="desk">查看生成的 C 代码<small>bfc 的 C 后端输出</small></button>
+   <button data-t="console" class="desk">编译并在新控制台运行<small>在独立的命令行窗口里交互运行</small></button>
+   <button data-t="open">打开本地文件<small>读取 .b / .bf / .txt</small></button>
+   <button data-t="copy">复制全部代码<small>复制当前文件到剪贴板</small></button>
+  </div></div>
+ <button class="btn ic" id="setBtn" title="设置" aria-label="设置"><svg class="i"><use href="#i-gear"/></svg></button>
+ <input type="file" id="fileIn" accept=".b,.bf,.txt,text/plain" hidden>
+</div>
+
+<main>
+ <section id="edWrap">
+  <div class="ed">
+   <div class="gut" id="gut" title="点击行号设置断点"><div id="gutIn"></div></div>
+   <div class="code">
+    <pre id="hl" aria-hidden="true"><code id="hlc"></code></pre>
+    <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="代码编辑器"></textarea>
+   </div>
+  </div>
+  <div id="status">
+   <span id="stMode"><i></i><span id="stModeT">就绪</span></span>
+   <span id="stPos">行 1，列 1</span>
+   <span id="stCmd">0 条指令</span>
+   <span id="stBr" class="okb">括号匹配</span>
+   <span class="grow"></span>
+   <span id="stMsg"></span>
+   <span id="stCc" class="desk" title="编译器状态，点击打开设置">bfc</span>
+  </div>
+ </section>
+
+ <aside>
+  <div id="stats">
+   <div><small>已执行步数</small><b id="sSteps">0</b></div>
+   <div><small>指针</small><b id="sPtr">0</b></div>
+   <div><small>当前值</small><b id="sVal">0</b></div>
+   <div><small>耗时</small><b id="sTime">0 ms</b></div>
+  </div>
+  <div class="sec" id="memSec">
+   <div class="sh">内存纸带<span class="grow"></span>
+    <div class="seg" id="memFmt"><button data-f="dec" class="on">十进制</button><button data-f="hex">十六进制</button></div>
+   </div>
+   <div id="mem"></div>
+  </div>
+  <div class="sec" id="ioSec">
+   <div class="sh">输入<span class="grow"></span><span style="font-weight:500;color:var(--mut);font-size:13px">读完后：<span id="eofLbl">在终端询问</span></span></div>
+   <textarea id="inp" spellcheck="false" placeholder="程序通过 , 读取这里的内容"></textarea>
+   <div class="sh">输出<span class="grow"></span>
+    <div class="seg" id="outFmt"><button data-f="txt" class="on">文本</button><button data-f="hex">字节</button></div>
+    <button class="mini" id="cpOut" title="复制输出"><svg class="i" style="width:15px;height:15px"><use href="#i-copy"/></svg>复制</button>
+    <button class="mini" id="clrOut" title="清空输出"><svg class="i" style="width:15px;height:15px"><use href="#i-trash"/></svg></button>
+   </div>
+   <div id="term"><span id="termOut"><span class="empty">点击“运行”，程序输出会出现在这里。</span></span><div id="tin"><span>›</span><input id="tinIn" autocomplete="off" spellcheck="false" aria-label="程序输入"></div></div>
+  </div>
+ </aside>
+</main>
+
+<div id="modal"><div class="dlg"><h2><span id="mTitle"></span><button class="btn ic" id="mClose" aria-label="关闭"><svg class="i"><use href="#i-x"/></svg></button></h2><div class="dbody" id="mBody"></div><div class="dfoot" id="mFoot"></div></div></div>
+<div id="cellEd"><span id="cellEdL" style="font:600 13px var(--mono)"></span><input id="cellEdIn" type="number" aria-label="单元值"><button class="btn pri" id="cellEdOk" style="height:36px">设定</button></div>
+<div id="toast"></div>
+
+<!-- ENGINE START -->
+<script>
+const BF = (() => {
+ const ADD=0,MOV=1,OUT=2,IN=3,JZ=4,JNZ=5,CLR=6,BRK=7;
+ function compile(src, hash){
+  const t=[],a=[],s=[],e=[],ln=[],stack=[],errors=[];
+  let line=0;
+  const push=(ty,ar,st,en)=>{t.push(ty);a.push(ar);s.push(st);e.push(en);ln.push(line);return t.length-1};
+  for(let i=0;i<src.length;i++){
+   const c=src[i];
+   if(c==='\n'){line++;continue}
+   if(c==='+'||c==='-'){let v=0,j=i;while(j<src.length&&(src[j]==='+'||src[j]==='-')){v+=src[j]==='+'?1:-1;j++}push(ADD,v,i,j-1);i=j-1}
+   else if(c==='>'||c==='<'){let v=0,j=i;while(j<src.length&&(src[j]==='>'||src[j]==='<')){v+=src[j]==='>'?1:-1;j++}push(MOV,v,i,j-1);i=j-1}
+   else if(c==='.')push(OUT,0,i,i);
+   else if(c===',')push(IN,0,i,i);
+   else if(c==='#'&&hash)push(BRK,0,i,i);
+   else if(c==='['){
+    if((src[i+1]==='-'||src[i+1]==='+')&&src[i+2]===']'){push(CLR,0,i,i+2);i+=2}
+    else stack.push(push(JZ,-1,i,i));
+   }else if(c===']'){
+    if(!stack.length){errors.push({pos:i,msg:'多余的 ]，没有对应的 ['});continue}
+    const o=stack.pop();const k=push(JNZ,o,i,i);a[o]=k;
+   }
+  }
+  for(const o of stack)errors.push({pos:s[o],msg:'[ 没有对应的 ]'});
+  errors.sort((x,y)=>x.pos-y.pos);
+  return {t:Uint8Array.from(t),a:Int32Array.from(a),s:Int32Array.from(s),e:Int32Array.from(e),ln:Int32Array.from(ln),n:t.length,lines:line+1,errors};
+ }
+ function makeVM(prog,cfg){
+  const Arr=cfg.bits===8?Uint8Array:cfg.bits===16?Uint16Array:Uint32Array;
+  return {prog,cfg,mem:new Arr(cfg.tape),max:cfg.bits===32?4294967295:(1<<cfg.bits)-1,ip:0,p:0,maxP:0,steps:0,inBuf:[],inPos:0,out:[],err:null,bp:null,lastLine:-1,skipBp:false};
+ }
+ // returns: budget | end | break | target | input | error
+ function exec(vm,limit,target){
+  const {t,a,ln,n}=vm.prog,mem=vm.mem,len=mem.length,max=vm.max,cfg=vm.cfg,wrapV=cfg.wrapV,wrapP=cfg.wrapP,bp=vm.bp,out=vm.out;
+  let ip=vm.ip,p=vm.p,k=0,reason='budget',last=vm.lastLine,skip=vm.skipBp,maxP=vm.maxP;
+  run: while(k<limit){
+   if(ip>=n){reason='end';break}
+   if(ip===target){reason='target';break}
+   if(bp!==null){const l=ln[ip];if(l!==last){if(bp[l]===1&&!skip){reason='break';break}last=l}skip=false}
+   switch(t[ip]){
+    case 0:
+     if(wrapV)mem[p]+=a[ip];
+     else{const v=mem[p]+a[ip];if(v<0||v>max){vm.err=v<0?'数值下溢：单元 '+p+' 的值小于 0':'数值溢出：单元 '+p+' 的值超过 '+max;reason='error';break run}mem[p]=v}
+     break;
+    case 1:
+     p+=a[ip];
+     if(p<0||p>=len){if(wrapP)p=((p%len)+len)%len;else{vm.err='指针越界：移动到了 '+p+'（纸带范围 0–'+(len-1)+'）';p-=a[ip];reason='error';break run}}
+     if(p>maxP)maxP=p;
+     break;
+    case 2: out.push(mem[p]);break;
+    case 3:
+     if(vm.inPos<vm.inBuf.length)mem[p]=vm.inBuf[vm.inPos++];
+     else{const m=cfg.eof;if(m==='ask'){reason='input';break run}if(m==='0')mem[p]=0;else if(m==='-1')mem[p]=max}
+     break;
+    case 4: if(mem[p]===0)ip=a[ip];break;
+    case 5: if(mem[p]!==0)ip=a[ip];break;
+    case 6: mem[p]=0;break;
+    case 7: ip++;k++;reason='break';break run;
+   }
+   ip++;k++;
+  }
+  vm.ip=ip;vm.p=p;vm.steps+=k;vm.lastLine=last;vm.skipBp=skip;vm.maxP=maxP;
+  return reason;
+ }
+ // text -> BF (works on byte values)
+ function gen(bytes){
+  let code='',cur=0;const parts=[];
+  for(const b of bytes){
+   let d=b-cur,ch='+';if(d<0){d=-d;ch='-'}
+   let piece;
+   if(d<=12)piece=ch.repeat(d);
+   else{
+    let best=null;
+    for(let f=2;f<=16;f++){const q=Math.floor(d/f),r=d-f*q;const cost=f+q+r+6;if(!best||cost<best.c)best={c:cost,f,q,r}}
+    piece='<'+'+'.repeat(best.f)+'[>'+ch.repeat(best.q)+'<-]>'+ch.repeat(best.r);
+   }
+   parts.push(piece+'.');cur=b;
+  }
+  let line='>';const lines=[];
+  for(const pc of parts){if(line.length+pc.length>64&&line.length){lines.push(line);line=''}line+=pc}
+  if(line)lines.push(line);
+  return lines.join('\n');
+ }
+ function minify(src){return src.replace(/[^+\-<>.,\[\]]/g,'')}
+ function format(src){
+  const m=minify(src);let out='',d=0,line='';
+  const ind=()=>'  '.repeat(d);
+  const flush=()=>{if(line){out+=ind()+line+'\n';line=''}};
+  for(let i=0;i<m.length;i++){
+   const c=m[i];
+   if(c==='['){if(m[i+1]&&(m[i+1]==='-'||m[i+1]==='+')&&m[i+2]===']'){line+=m.substr(i,3);i+=2;continue}flush();out+=ind()+'[\n';d++}
+   else if(c===']'){flush();d=Math.max(0,d-1);out+=ind()+']\n'}
+   else{line+=c;if(line.length>=60)flush()}
+  }
+  flush();return out.trimEnd()+'\n';
+ }
+ function transpile(prog,lang,cfg){
+  const {t,a,n}=prog;const ty=cfg.bits===8?'uint8_t':cfg.bits===16?'uint16_t':'uint32_t';
+  let o='',d=1;const I=()=>(lang==='py'?'    ':'  ').repeat(d);
+  const mask=cfg.bits===32?'0xFFFFFFFF':'0x'+((1<<cfg.bits)-1).toString(16).toUpperCase();
+  let lastOpen=false;
+  for(let i=0;i<n;i++){
+   const v=a[i],ty=t[i];
+   if(ty===BRK)continue;
+   if(ty===JNZ){
+    d--;
+    if(lang==='py'){if(lastOpen)o+=(' '.repeat(4*(d+1)))+'pass\n'}
+    else o+=I()+'}\n';
+    lastOpen=false;continue;
+   }
+   let s;
+   if(lang==='c')s=[v>=0?`*p += ${v};`:`*p -= ${-v};`,v>=0?`p += ${v};`:`p -= ${-v};`,'putchar(*p);','{ int c = getchar(); if (c != EOF) *p = c; }','while (*p) {','','*p = 0;'][ty];
+   else if(lang==='js')s=[`m[p] += ${v};`,`p += ${v};`,'out.push(m[p]);','m[p] = inp.length ? inp.shift() : 0;','while (m[p]) {','','m[p] = 0;'][ty];
+   else s=[`m[p] = (m[p] + ${v}) & ${mask}`,`p += ${v}`,'out(m[p])','m[p] = inp()','while m[p]:','','m[p] = 0'][ty];
+   o+=I()+s+'\n';
+   lastOpen=ty===JZ;if(ty===JZ)d++;
+  }
+  if(lang==='py'&&!o)o='    pass\n';
+  if(lang==='c')return `#include <stdio.h>\n#include <stdint.h>\n\nstatic ${ty} tape[${cfg.tape}];\n\nint main(void) {\n  ${ty} *p = tape;\n${o}  return 0;\n}\n`;
+  if(lang==='js')return `// Node.js：echo "输入" | node prog.js\nconst m = new ${cfg.bits===8?'Uint8Array':cfg.bits===16?'Uint16Array':'Uint32Array'}(${cfg.tape});\nconst inp = [...require('fs').readFileSync(0)];\nconst out = [];\nlet p = 0;\n{\n${o}}\nprocess.stdout.write(Buffer.from(out));\n`;
+  return `import sys\n\nm = [0] * ${cfg.tape}\np = 0\n_in = sys.stdin.buffer.read()\n_ip = 0\n\ndef inp():\n    global _ip\n    if _ip < len(_in):\n        _ip += 1\n        return _in[_ip - 1]\n    return 0\n\ndef out(v):\n    sys.stdout.buffer.write(bytes([v & 0xFF]))\n\nif True:\n${o}sys.stdout.flush()\n`;
+ }
+ return {compile,makeVM,exec,gen,minify,format,transpile};
+})();
+if(typeof module!=='undefined')module.exports=BF;
+</script>
+<!-- ENGINE END -->
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const src=$('src'),hlc=$('hlc'),gutIn=$('gutIn'),term=$('termOut'),memEl=$('mem');
+const enc=new TextEncoder();
+const D=window.bfDesk||null;if(D)document.body.classList.add('isdesk');
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const EX=[
+ {n:'Hello World',d:'经典入门程序',c:`[ 经典的 Hello World 程序 ]
+++++++++                 第 0 格设为 8
+[>++++                   第 1 格加 4，循环 8 次
+  [>++>+++>+++>+<<<<-]   给第 2 到 5 格赋值
+  >+>+>->>+[<]<-]
+>>.                      H
+>---.                    e
++++++++..+++.            llo
+>>.                      空格
+<-.<.+++.------.--------. World
+>>+.>++.                 ! 和换行
+`},
+ {n:'你好，世界',d:'UTF-8 中文输出（由生成器生成）',gen:'你好，世界！\n'},
+ {n:'回显 cat',d:'把输入原样输出',c:`读取一个字符，只要不是 0 就输出，清零后继续读
+（先清零再读，这样无论读到末尾时返回 0 还是保持不变都能正常结束）
+,[.[-],]
+`},
+ {n:'反转输入',d:'倒序输出输入的内容',c:`先把输入一个个存到纸带上
+>,[>,]
+再从末尾往回输出
+<[.<]
+`},
+ {n:'字母表',d:'打印 A 到 Z',c:`++++++++[>++++++++<-]>+      第 1 格 = 65 (A)
+>++++[>++++++<-]>++          第 3 格 = 26 (计数)
+[<<.+>>-]                    输出并递增，共 26 次
+++++++++++.                  换行
+`},
+ {n:'倒数 9 到 0',d:'数字字符与计数循环',c:`++++++++[>++++++<-]>+++++++++   第 1 格 = 57 ('9')
+>++++++++++                      第 2 格 = 10 (计数)
+[<.->-]                          输出后减一
+++++++++++.                      换行
+`},
+ {n:'星号三角形',d:'嵌套循环示例',c:`+++++                     第 0 格：行数 5
+>>++++++[>+++++++<-]      第 3 格 = 42 ('*')
+>>++++++++++              第 4 格 = 10 (换行)
+<<<<
+[                         每一行
+  >+                      第 1 格：本行星号数加一
+  [>+>.<<-]               输出星号，同时把数量复制到第 2 格
+  >[<+>-]                 把数量搬回第 1 格
+  >>.                     换行
+  <<<<-                   行数减一
+]
+`},
+ {n:'一位数加法',d:'输入两个数字，如 34',c:`读两个数字字符，相加后减去 48 输出
+,>,
+[<+>-]
+<------------------------------------------------.
+++++++++++++++++++++++++++++++++++++++++++++++++
+`},
+ {n:'性能测试',d:'约 6600 万步的三层循环',c:`三层嵌套循环 255 x 255 x 255
+-[>-[>-[>+<-]<-]<-]
+>>>[-]
+++++++++++[<++++++++++>-]<.  输出 d
++++++++++++.-.---------.     输出 one
+>++++++++++.                 换行
+`},
+];
+
+const DEF_CFG={bits:8,tape:30000,wrapV:true,wrapP:false,eof:'ask',hash:true,fs:14,pair:true,backend:'asm',cc:'',outLoc:'beside'};
+let S={files:[],cur:null,cfg:{...DEF_CFG},input:''};
+let uid=()=>Math.random().toString(36).slice(2,9);
+
+/* ---------- persistence ---------- */
+function save(){try{localStorage.setItem('bfide.v1',JSON.stringify(S))}catch(e){}}
+let saveT=0;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,300)}
+const cf=()=>S.files.find(f=>f.id===S.cur)||S.files[0];
+
+/* ---------- editor ---------- */
+let curRange=null,errSet=new Set(),hlDirty=true,gutDirty=true,lastLines=0,curLine=-1;
+function clsOf(c){return c==='+'||c==='-'?'c-a':c==='<'||c==='>'?'c-m':c==='['||c===']'?'c-l':c==='.'||c===','?'c-i':c==='#'&&S.cfg.hash?'c-h':'c-c'}
+function matchAt(s,pos){
+ const c=s[pos];let d=0;
+ if(c==='['){for(let i=pos;i<s.length;i++){if(s[i]==='[')d++;else if(s[i]===']'&&--d===0)return i}}
+ else if(c===']'){for(let i=pos;i>=0;i--){if(s[i]===']')d++;else if(s[i]==='['&&--d===0)return i}}
+ return -1;
+}
+function renderHL(){
+ hlDirty=false;
+ const s=src.value;const bm=new Set();
+ if(document.activeElement===src&&src.selectionStart===src.selectionEnd){
+  const p=src.selectionStart;
+  for(const q of [p-1,p]){if(s[q]==='['||s[q]===']'){const m=matchAt(s,q);if(m>=0){bm.add(q);bm.add(m)}break}}
+ }
+ let h='',run='',rc=null;
+ const cs=curRange?curRange[0]:-1,ce=curRange?curRange[1]:-2;
+ for(let i=0;i<s.length;i++){
+  const c=s[i];
+  let k=c==='\n'?'':clsOf(c);
+  if(i>=cs&&i<=ce)k+=' cur';
+  if(bm.has(i))k+=' bm';
+  if(errSet.has(i))k+=' er';
+  if(k!==rc){if(run)h+=rc?`<span class="${rc}">${esc(run)}</span>`:esc(run);run='';rc=k}
+  run+=c;
+ }
+ if(run)h+=rc?`<span class="${rc}">${esc(run)}</span>`:esc(run);
+ hlc.innerHTML=h+'\n ';
+}
+function renderGut(){
+ gutDirty=false;
+ const n=src.value.split('\n').length;const bps=new Set(cf().bp||[]);
+ let h='';for(let i=0;i<n;i++)h+=`<div data-l="${i}" class="${bps.has(i)?'bp':''}${i===curLine?' cl':''}">${i+1}</div>`;
+ gutIn.innerHTML=h;lastLines=n;
+}
+function syncScroll(){
+ const x=src.scrollLeft,y=src.scrollTop;
+ hlc.style.transform=`translate(${-x}px,${-y}px)`;
+ gutIn.style.transform=`translateY(${-y}px)`;
+}
+function analyze(){
+ const prog=BF.compile(src.value,S.cfg.hash);
+ errSet=new Set(prog.errors.map(e=>e.pos));
+ const br=$('stBr');
+ if(prog.errors.length){br.textContent=prog.errors.length+' 处括号错误';br.className='bad';br.title=prog.errors.map(e=>e.msg).join('\n')}
+ else{br.textContent='括号匹配';br.className='okb';br.title=''}
+ $('stCmd').textContent=BF.minify(src.value).length+' 条指令';
+ return prog;
+}
+function posInfo(){
+ const p=src.selectionStart,b=src.value.slice(0,p);const l=b.split('\n');
+ $('stPos').textContent=`行 ${l.length}，列 ${l[l.length-1].length+1}`;
+}
+let frameReq=0;
+function schedule(){if(!frameReq)frameReq=requestAnimationFrame(()=>{frameReq=0;if(hlDirty)renderHL();if(gutDirty)renderGut()})}
+let anT=0;
+src.addEventListener('input',()=>{
+ if(mode==='running'||mode==='paused'||mode==='input'){stop();toast('代码已修改，调试已结束')}
+ else if(mode==='done'||mode==='error')setMode('idle');
+ curRange=null;const f0=cf(),wd=isDirty(f0);f0.code=src.value;if(isDirty(f0)!==wd){renderTabs();updTitle()}
+ hlDirty=true;if(src.value.split('\n').length!==lastLines)gutDirty=true;
+ clearTimeout(anT);anT=setTimeout(()=>{analyze();hlDirty=true;schedule()},150);
+ schedule();saveSoon();posInfo();
+});
+src.addEventListener('scroll',syncScroll);
+document.addEventListener('selectionchange',()=>{if(document.activeElement===src){posInfo();hlDirty=true;schedule()}});
+src.addEventListener('blur',()=>{hlDirty=true;schedule()});
+function ins(text){src.focus();if(!document.execCommand('insertText',false,text)){src.setRangeText(text,src.selectionStart,src.selectionEnd,'end');src.dispatchEvent(new Event('input'))}}
+src.addEventListener('keydown',e=>{
+ if(e.key==='Tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){e.preventDefault();ins('  ')}
+ else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+  const v=src.value,p=src.selectionStart;const ls=v.lastIndexOf('\n',p-1)+1;const ind=v.slice(ls,p).match(/^[ \t]*/)[0];
+  const prev=v[p-1],next=v[p];
+  e.preventDefault();
+  if(prev==='['&&next===']'&&S.cfg.pair){ins('\n'+ind+'  \n'+ind);const q=src.selectionStart-ind.length-1;src.setSelectionRange(q,q)}
+  else ins('\n'+ind+(prev==='['?'  ':''));
+ }
+ else if(e.key==='['&&S.cfg.pair&&src.selectionStart===src.selectionEnd){e.preventDefault();ins('[]');const q=src.selectionStart-1;src.setSelectionRange(q,q)}
+ else if(e.key===']'&&S.cfg.pair&&src.value[src.selectionStart]===']'&&src.selectionStart===src.selectionEnd){
+  // skip over auto-inserted bracket only if brackets are otherwise balanced
+  if(!BF.compile(src.value,false).errors.length){e.preventDefault();const q=src.selectionStart+1;src.setSelectionRange(q,q)}
+ }
+});
+$('gut').addEventListener('click',e=>{
+ const r=gutIn.getBoundingClientRect();const l=Math.floor((e.clientY-r.top-12)/S.cfg.lh);
+ if(l<0||l>=lastLines)return;toggleBp(l);
+});
+function toggleBp(l){
+ const f=cf();const b=new Set(f.bp||[]);b.has(l)?b.delete(l):b.add(l);f.bp=[...b];
+ gutDirty=true;schedule();saveSoon();if(vm)vm.bp=bpArr(vm.prog);
+}
+function bpArr(prog){const a=new Uint8Array(prog.lines+1);for(const l of cf().bp||[])if(l<a.length)a[l]=1;return a}
+
+/* ---------- tabs ---------- */
+const isDirty=f=>!!(f&&f.path&&f.code!==f.saved);
+function updTitle(){const f=cf();if(f)document.title=(isDirty(f)?'• ':'')+f.name+' — BrainFuck IDE'}
+function renderTabs(){updTitle();
+ $('tabs').innerHTML=S.files.map(f=>`<div class="tab${f.id===S.cur?' on':''}" role="tab" tabindex="0" data-id="${f.id}" title="双击重命名"><span class="nm">${esc(f.name)}</span>${isDirty(f)?'<span class="dot" title="未保存到磁盘"></span>':''}<span class="x" data-x="${f.id}" role="button" aria-label="关闭 ${esc(f.name)}"><svg class="i" style="width:14px;height:14px"><use href="#i-x"/></svg></span></div>`).join('');
+}
+$('tabs').addEventListener('click',e=>{
+ const x=e.target.closest('[data-x]');if(x){closeFile(x.dataset.x);return}
+ const t=e.target.closest('.tab');if(t&&!e.target.closest('input'))openFile(t.dataset.id);
+});
+$('tabs').addEventListener('keydown',e=>{const t=e.target.closest('.tab');if(t&&e.key==='Enter'&&e.target===t)openFile(t.dataset.id)});
+$('tabs').addEventListener('dblclick',e=>{
+ const t=e.target.closest('.tab');if(!t)return;const f=S.files.find(x=>x.id===t.dataset.id);const nm=t.querySelector('.nm');
+ const i=document.createElement('input');i.value=f.name;nm.replaceWith(i);i.focus();i.select();
+ const done=ok=>{if(ok&&i.value.trim())f.name=i.value.trim();renderTabs();saveSoon()};
+ i.addEventListener('keydown',ev=>{if(ev.key==='Enter')done(true);if(ev.key==='Escape')done(false)});
+ i.addEventListener('blur',()=>done(true));
+});
+function openFile(id){
+ if(id===S.cur)return;stop();S.cur=id;loadEditor();renderTabs();saveSoon();
+}
+function loadEditor(){
+ const f=cf();src.value=f.code;src.scrollTop=0;src.scrollLeft=0;curRange=null;curLine=-1;
+ analyze();hlDirty=gutDirty=true;schedule();syncScroll();posInfo();
+}
+function newFile(name,code,path){
+ stop();const f={id:uid(),name:name||('未命名 '+(S.files.length+1)+'.bf'),code:code||'',bp:[]};
+ if(path){f.path=path;f.saved=f.code}
+ S.files.push(f);S.cur=f.id;renderTabs();loadEditor();saveSoon();src.focus();
+ requestAnimationFrame(()=>{const t=document.querySelector('.tab.on');t&&t.scrollIntoView({inline:'nearest',block:'nearest'})});
+}
+function closeFile(id){
+ const f=S.files.find(x=>x.id===id);
+ if(f.code.trim()&&(!f.path||isDirty(f))&&!confirmClose(f))return;
+ doClose(id);
+}
+function doClose(id){
+ const i=S.files.findIndex(x=>x.id===id);S.files.splice(i,1);
+ if(!S.files.length)S.files.push({id:uid(),name:'未命名.bf',code:'',bp:[]});
+ if(S.cur===id){stop();S.cur=S.files[Math.max(0,i-1)].id;loadEditor()}
+ renderTabs();saveSoon();
+}
+function confirmClose(f){
+ modal('关闭文件',`<p>“${esc(f.name)}”有内容，关闭后无法恢复。确定关闭吗？</p>`,[{t:'取消'},{t:'关闭文件',pri:1,fn:()=>doClose(f.id)}]);
+ return false;
+}
+$('newTab').onclick=()=>newFile();
+
+/* ---------- runtime ---------- */
+let vm=null,mode='idle',target=-1,resumeTo='running',runT0=0,runBase=0,elapsed=0,segT=0,decoder=null,rawOut=[],outTxt='';
+function setMode(m){
+ mode=m;document.body.dataset.mode=m;
+ const L={idle:'就绪',running:'运行中',paused:'已暂停',input:'等待输入',done:'已结束',error:'出错',native:'EXE 运行中',compiling:'编译中'};
+ $('stModeT').textContent=L[m];
+ const live=m==='running'||m==='paused'||m==='input'||m==='native';
+ const busy=m==='running'||m==='input'||m==='native'||m==='compiling';
+ $('bComp').disabled=busy;$('bCompRun').disabled=busy;
+ $('runLbl').textContent=m==='paused'?'继续':'运行';
+ $('bRun').disabled=busy;
+ $('bPause').disabled=m!=='running';
+ $('bStop').disabled=!live;
+ $('bStep').disabled=busy;
+ $('bOver').disabled=busy;
+ $('bCursor').disabled=busy;
+ $('tin').classList.toggle('on',m==='input'||m==='native');
+ if(m==='input'||m==='native')setTimeout(()=>$('tinIn').focus(),0);
+}
+function encodeIn(text){
+ if(S.cfg.bits===8)return [...enc.encode(text)];
+ const r=[];const mx=S.cfg.bits===16?0xFFFF:0xFFFFFFFF;for(const ch of text)r.push(ch.codePointAt(0)&mx);return r;
+}
+function start(){
+ const prog=analyze();
+ if(prog.errors.length){
+  const e=prog.errors[0];const ln=src.value.slice(0,e.pos).split('\n').length;
+  msg(`第 ${ln} 行：${e.msg}`,true);setMode('error');
+  src.focus();src.setSelectionRange(e.pos,e.pos+1);scrollToPos(e.pos);hlDirty=true;schedule();
+  return false;
+ }
+ vm=BF.makeVM(prog,S.cfg);vm.bp=bpArr(prog);vm.inBuf=encodeIn($('inp').value);
+ decoder=new TextDecoder('utf-8');rawOut=[];outTxt='';term.innerHTML='';elapsed=0;
+ msg('');return true;
+}
+function flushOut(){
+ if(!vm||!vm.out.length)return;
+ const o=vm.out;vm.out=[];
+ let txt;
+ if(S.cfg.bits===8)txt=decoder.decode(Uint8Array.from(o),{stream:true});
+ else{txt='';for(const v of o)txt+=v<=0x10FFFF&&!(v>=0xD800&&v<=0xDFFF)?String.fromCodePoint(v):'\uFFFD'}
+ for(const v of o)rawOut.push(v);
+ if(rawOut.length>200000)rawOut=rawOut.slice(-100000);
+ outTxt+=txt;
+ if(outTxt.length>400000){outTxt=outTxt.slice(-200000);if(outFmt==='txt')term.textContent=outTxt}
+ else if(outFmt==='txt')term.insertAdjacentText('beforeend',txt);
+ if(outFmt==='hex')renderHex();
+ const T=$('term');T.scrollTop=T.scrollHeight;
+}
+let outFmt='txt';
+function renderHex(){
+ const w=S.cfg.bits===8?2:S.cfg.bits===16?4:8;const tail=rawOut.slice(-3000);
+ term.textContent=(rawOut.length>3000?'… 仅显示最后 3000 个\n':'')+tail.map(v=>v.toString(16).toUpperCase().padStart(w,'0')).join(' ');
+}
+function sysLine(t,cls){
+ const sp=document.createElement('span');sp.className=cls||'sys';sp.textContent=(outTxt&&!outTxt.endsWith('\n')?'\n':'')+t+'\n';term.appendChild(sp);
+ const T=$('term');T.scrollTop=T.scrollHeight;
+}
+function go(m){
+ setMode(m);
+ if(m==='running'){runT0=performance.now();runBase=vm.steps;segT=runT0;curRange=null;curLine=-1;hlDirty=gutDirty=true;schedule();requestAnimationFrame(tick)}
+}
+function handle(r){
+ if(r==='end'){finish();return true}
+ if(r==='error'){flushOut();sysLine('运行错误：'+vm.err,'err');msg(vm.err,true);setMode('error');showCur();return true}
+ if(r==='input'){resumeTo=mode==='running'?'running':'paused';flushOut();setMode('input');showCur();return true}
+ if(r==='break'||r==='target'){setMode('paused');target=-1;showCur();if(r==='break')msg('在断点处暂停');return true}
+ return false;
+}
+function tick(){
+ if(mode!=='running')return;
+ const sp=+$('speed').value;const now=performance.now();let r='budget';
+ if(!sp){const dl=now+14;do{r=BF.exec(vm,60000,target)}while(r==='budget'&&performance.now()<dl)}
+ else{
+  const due=Math.floor((now-runT0)*sp/1000)-(vm.steps-runBase);
+  const lim=Math.min(Math.max(due,0),Math.max(1,Math.ceil(sp/10)));
+  if(lim>0)r=BF.exec(vm,lim,target);
+ }
+ const t=performance.now();elapsed+=t-segT;segT=t;
+ flushOut();
+ if(handle(r)){renderState();return}
+ if(sp)showCur(true);
+ renderState();
+ requestAnimationFrame(tick);
+}
+function finish(){
+ flushOut();const tail=decoder&&S.cfg.bits===8?decoder.decode():'';if(tail){outTxt+=tail;term.insertAdjacentText('beforeend',tail)}
+ setMode('done');curRange=null;curLine=-1;hlDirty=gutDirty=true;schedule();
+ const tm=fmtT(elapsed);
+ sysLine(`— 程序结束：${vm.steps.toLocaleString()} 步，用时 ${tm} —`);msg(`完成：${vm.steps.toLocaleString()} 步`);
+ renderState();
+}
+function showCur(soft){
+ if(!vm||vm.ip>=vm.prog.n){curRange=null;curLine=-1}
+ else{const i=vm.ip;curRange=[vm.prog.s[i],vm.prog.e[i]];const nl=vm.prog.ln[i];if(nl!==curLine){curLine=nl;gutDirty=true}scrollToPos(curRange[0])}
+ hlDirty=true;schedule();
+}
+function scrollToPos(pos){
+ const b=src.value.slice(0,pos);const ln=b.split('\n').length-1;const col=b.length-b.lastIndexOf('\n')-1;
+ const lh=S.cfg.lh,y=ln*lh+12,H=src.clientHeight;
+ if(y<src.scrollTop+lh||y>src.scrollTop+H-lh*3)src.scrollTop=Math.max(0,y-H/2);
+ const cw=S.cfg.fs*0.6,x=col*cw+16,W=src.clientWidth;
+ if(x<src.scrollLeft+20||x>src.scrollLeft+W-40)src.scrollLeft=Math.max(0,x-W/2);
+}
+const fmtT=ms=>ms<1000?ms.toFixed(ms<10?1:0)+' ms':(ms/1000).toFixed(2)+' s';
+
+const busyM=()=>mode==='running'||mode==='input'||mode==='native'||mode==='compiling';
+function doRun(){
+ if(busyM())return;
+ if(mode==='paused'){vm.skipBp=true;target=-1;go('running');return}
+ if(!start())return;target=-1;go('running');
+}
+function doStep(){
+ if(busyM())return;
+ if(mode!=='paused'){if(!start())return;setMode('paused');showCur();renderState();return}
+ const t=performance.now();const r=BF.exec(vm,1,-1);elapsed+=performance.now()-t;
+ flushOut();if(!handle(r)){showCur()}renderState();
+}
+function doOver(){
+ if(mode!=='paused'){doStep();return}
+ const {t,a}=vm.prog;
+ if(t[vm.ip]===4){target=a[vm.ip]+1;vm.skipBp=true;go('running')}else doStep();
+}
+function doCursor(){
+ if(busyM())return;
+ if(mode!=='paused'&&!start())return;
+ const pos=src.selectionStart,{s,n}=vm.prog;let lo=0,hi=n;while(lo<hi){const m=(lo+hi)>>1;if(s[m]<pos)lo=m+1;else hi=m}
+ target=lo>=n?-1:lo;vm.skipBp=true;
+ if(target===vm.ip&&mode==='paused'){showCur();return}
+ go('running');
+}
+function doPause(){if(mode==='running'){setMode('paused');showCur();renderState()}}
+function stop(){
+ if(mode==='native'&&nat){D.kill(nat.id);return}
+ if(mode==='running'||mode==='paused'||mode==='input'){flushOut();if(mode!=='idle'&&vm)sysLine('— 已停止 —')}
+ setMode('idle');curRange=null;curLine=-1;hlDirty=gutDirty=true;schedule();target=-1;
+}
+$('bRun').onclick=doRun;$('bStep').onclick=doStep;$('bOver').onclick=doOver;$('bCursor').onclick=doCursor;$('bPause').onclick=doPause;$('bStop').onclick=()=>{stop();renderState()};
+
+$('tinIn').addEventListener('keydown',e=>{
+ if(mode==='native'&&nat){
+  if(e.key==='Enter'){e.preventDefault();const v=e.target.value;e.target.value='';echoIn(v);D.write(nat.id,v+'\n')}
+  else if(e.key==='d'&&e.ctrlKey){e.preventDefault();D.eof(nat.id);sysLine('（已发送 EOF）')}
+  return;
+ }
+ if(e.key==='Enter'){
+  e.preventDefault();const v=e.target.value;e.target.value='';
+  const sp=document.createElement('span');sp.style.color='#9fd';sp.textContent=v+'\n';term.appendChild(sp);outTxt+=v+'\n';
+  for(const b of encodeIn(v+'\n'))vm.inBuf.push(b);
+  if(resumeTo==='running'){go('running')}else{setMode('paused');doStep()}
+ }else if(e.key==='d'&&e.ctrlKey){ // Ctrl+D = EOF (feed 0)
+  e.preventDefault();vm.inBuf.push(0);if(resumeTo==='running')go('running');else{setMode('paused');doStep()}
+ }
+});
+
+/* ---------- state view ---------- */
+let memFmt='dec';
+function renderState(){
+ if(!vm){memEl.innerHTML='';return}
+ const p=vm.p,mem=vm.mem;
+ $('sSteps').textContent=vm.steps.toLocaleString();
+ $('sPtr').textContent=p;
+ $('sVal').textContent=fv(mem[p]);
+ $('sTime').textContent=fmtT(elapsed);
+ const start=Math.max(0,Math.floor(p/32)*32-32);
+ const end=Math.min(mem.length,Math.max(start+64,Math.ceil((Math.max(vm.maxP,p)+9)/8)*8));
+ const cnt=Math.min(end-start,256);
+ let h='';
+ for(let i=start;i<start+cnt;i++){
+  const v=mem[i];const ch=v>=32&&v<127?String.fromCharCode(v):v===10?'\\n':v===9?'\\t':v===13?'\\r':(v>=0xA0&&v<=0x10FFFF&&S.cfg.bits>8&&!(v>=0xD800&&v<=0xDFFF))?String.fromCodePoint(v):'';
+  h+=`<div class="cell${i===p?' p':v?' nz':''}" data-i="${i}"><small>${i}</small><b>${fv(v)}</b><em>${esc(ch)}</em></div>`;
+ }
+ memEl.innerHTML=h;
+ const pc=memEl.querySelector('.cell.p');
+ if(pc&&mode!=='running'){const r=pc.offsetTop-memEl.offsetTop;if(r<memEl.scrollTop||r>memEl.scrollTop+memEl.clientHeight-50)memEl.scrollTop=r-40}
+}
+const fv=v=>memFmt==='hex'?v.toString(16).toUpperCase().padStart(S.cfg.bits/4,'0'):String(v);
+$('memFmt').onclick=e=>{const b=e.target.closest('button');if(!b)return;memFmt=b.dataset.f;segOn('memFmt',b);renderState()};
+$('outFmt').onclick=e=>{const b=e.target.closest('button');if(!b)return;outFmt=b.dataset.f;segOn('outFmt',b);if(outFmt==='hex')renderHex();else term.textContent=outTxt||''};
+function segOn(id,b){for(const x of $(id).children)x.classList.toggle('on',x===b)}
+$('clrOut').onclick=()=>{rawOut=[];outTxt='';term.innerHTML=''};
+$('cpOut').onclick=()=>copy(outTxt,'已复制输出');
+// edit cell value
+memEl.addEventListener('click',e=>{
+ const c=e.target.closest('.cell');if(!c||!vm)return;
+ if(mode==='running'){toast('请先暂停再修改内存');return}
+ const i=+c.dataset.i,r=c.getBoundingClientRect(),ce=$('cellEd');
+ $('cellEdL').textContent='#'+i;const inp=$('cellEdIn');inp.value=vm.mem[i];inp.min=0;inp.max=vm.max;
+ ce.classList.add('on');ce.dataset.i=i;
+ ce.style.left=Math.min(innerWidth-230,Math.max(8,r.left-60))+'px';ce.style.top=(r.bottom+8)+'px';
+ inp.focus();inp.select();
+});
+function cellSet(){const ce=$('cellEd');const v=Number($('cellEdIn').value);if(vm&&Number.isFinite(v)){vm.mem[+ce.dataset.i]=v;if(+ce.dataset.i>vm.maxP)vm.maxP=+ce.dataset.i}ce.classList.remove('on');renderState()}
+$('cellEdOk').onclick=cellSet;
+$('cellEdIn').addEventListener('keydown',e=>{if(e.key==='Enter')cellSet();if(e.key==='Escape')$('cellEd').classList.remove('on')});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cellEd')&&!e.target.closest('.cell'))$('cellEd').classList.remove('on')});
+
+/* ---------- menus ---------- */
+function popToggle(btn,pop){btn.onclick=e=>{e.stopPropagation();const o=pop.classList.contains('open');closePops();if(!o)pop.classList.add('open')}}
+function closePops(){for(const p of document.querySelectorAll('.pop.open'))p.classList.remove('open')}
+document.addEventListener('click',e=>{if(!e.target.closest('.pop'))closePops()});
+popToggle($('exBtn'),$('exPop'));popToggle($('toolBtn'),$('toolPop'));
+$('exPop').innerHTML=EX.map((x,i)=>`<button data-e="${i}">${esc(x.n)}<small>${esc(x.d)}</small></button>`).join('');
+const exCode=x=>x.c||(`[ 由“文本转 BrainFuck”生成，输出：${x.gen.trim()} ]\n`+BF.gen(enc.encode(x.gen))+'\n');
+$('exPop').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePops();const x=EX[+b.dataset.e];newFile(x.n+'.bf',exCode(x))};
+$('toolPop').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePops();({gen:genDlg,fmt:()=>rewrite(BF.format),min:()=>rewrite(BF.minify),exp:expDlg,open:openFiles,asm:()=>compile('asm'),csrc:()=>compile('c'),console:()=>compile('console'),copy:()=>copy(src.value,'已复制代码')})[b.dataset.t]()};
+function rewrite(fn){src.focus();src.select();ins(fn(src.value));toast('已更新，可用 Ctrl+Z 撤销')}
+$('fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();newFile(f.name,t);e.target.value=''};
+
+/* ---------- modal ---------- */
+function modal(title,body,btns){
+ $('mTitle').textContent=title;$('mBody').innerHTML=body;
+ $('mFoot').innerHTML='';
+ for(const b of btns){const el=document.createElement('button');el.className='btn'+(b.pri?' pri':'');el.textContent=b.t;el.onclick=()=>{if(b.fn&&b.fn()===false)return;closeModal()};$('mFoot').appendChild(el)}
+ $('modal').classList.add('on');
+ setTimeout(()=>{const f=$('mBody').querySelector('textarea,input,select');(f||$('mFoot').lastChild).focus()},0);
+}
+function closeModal(){$('modal').classList.remove('on')}
+$('mClose').onclick=closeModal;
+$('modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeModal()});
+
+function genDlg(){
+ modal('文本转 BrainFuck',`<div class="f"><label for="gTxt">要输出的文字</label><textarea id="gTxt" rows="3">Hello, 世界!\n</textarea><small>按 UTF-8 字节生成，适用于 8 位单元。</small></div><pre id="gOut"></pre><p id="gInfo" style="color:var(--mut);font-size:13px;margin:6px 0 0"></p>`,
+ [{t:'复制',fn:()=>{copy($('gOut').textContent,'已复制');return false}},{t:'插入到光标处',fn:()=>{const c=$('gOut').textContent;closeModal();ins(c)}},{t:'新建文件',pri:1,fn:()=>{newFile('生成的程序.bf',$('gOut').textContent+'\n')}}]);
+ const up=()=>{const c=BF.gen(enc.encode($('gTxt').value));$('gOut').textContent=c;$('gInfo').textContent=BF.minify(c).length+' 条指令'};
+ $('gTxt').addEventListener('input',up);up();
+}
+function expDlg(){
+ const prog=analyze();if(prog.errors.length){toast('请先修正括号错误');return}
+ modal('导出为其他语言',`<div class="seg" id="lang"><button data-l="c" class="on">C</button><button data-l="js">JavaScript</button><button data-l="py">Python</button></div><pre id="xOut"></pre>`,[{t:'关闭'},{t:'复制代码',pri:1,fn:()=>{copy($('xOut').textContent,'已复制');return false}}]);
+ const up=l=>{$('xOut').textContent=BF.transpile(prog,l,S.cfg)};
+ $('lang').onclick=e=>{const b=e.target.closest('button');if(!b)return;segOn('lang',b);up(b.dataset.l)};up('c');
+}
+function setDlg(){
+ const c=S.cfg;
+ modal('设置',`<div class="fg">
+ <div class="f"><label for="cBits">单元位宽</label><select id="cBits"><option value="8">8 位（0–255）</option><option value="16">16 位（0–65535）</option><option value="32">32 位</option></select></div>
+ <div class="f"><label for="cTape">纸带长度</label><input type="number" id="cTape" min="1" max="10000000" value="${c.tape}"></div>
+ <div class="f"><label for="cWrapV">数值越界</label><select id="cWrapV"><option value="1">回绕（255+1=0）</option><option value="0">报错</option></select></div>
+ <div class="f"><label for="cWrapP">指针越界</label><select id="cWrapP"><option value="0">报错</option><option value="1">回绕到另一端</option></select></div>
+ <div class="f"><label for="cEof">输入读完后</label><select id="cEof"><option value="ask">在终端询问用户</option><option value="0">返回 0</option><option value="-1">返回 -1（最大值）</option><option value="keep">保持单元不变</option></select></div>
+ <div class="f"><label for="cFs">编辑器字号</label><select id="cFs"><option>12</option><option>13</option><option>14</option><option>16</option><option>18</option><option>20</option></select></div>
+ <label class="chk"><input type="checkbox" id="cHash" ${c.hash?'checked':''}> # 作为断点</label>
+ <label class="chk"><input type="checkbox" id="cPair" ${c.pair?'checked':''}> 自动补全括号</label>
+ ${D?`<hr><h4>bfc 编译器</h4>
+ <div class="f"><label for="cBack">编译后端</label><select id="cBack"><option value="asm">x86-64 汇编（最快）</option><option value="c">C 代码 + gcc -O2</option></select></div>
+ <div class="f"><label for="cOut">EXE 保存位置</label><select id="cOut"><option value="beside">源文件旁（未保存时询问）</option><option value="ask">每次询问</option></select></div>
+ <div class="f" style="grid-column:1/-1"><label for="cCc">gcc 路径</label><div class="row"><input type="text" id="cCc" placeholder="留空则自动查找 PATH 和常见安装位置" value="${esc(c.cc||'')}"><button class="btn" id="cCcB" type="button">浏览</button><button class="btn" id="cCcT" type="button">检测</button></div><small id="cCcI">${esc(ccText())}</small></div>`:''}
+ </div>`,[{t:'恢复默认',fn:()=>{S.cfg={...DEF_CFG};applyCfg();setDlg();return false}},{t:'完成',pri:1,fn:()=>{
+  S.cfg={...S.cfg,bits:+$('cBits').value,tape:Math.max(1,Math.min(1e7,+$('cTape').value||30000)),wrapV:$('cWrapV').value==='1',wrapP:$('cWrapP').value==='1',eof:$('cEof').value,fs:+$('cFs').value,hash:$('cHash').checked,pair:$('cPair').checked};
+  if(D){S.cfg.backend=$('cBack').value;S.cfg.outLoc=$('cOut').value;const nc=$('cCc').value.trim();if(nc!==S.cfg.cc){S.cfg.cc=nc;ccCheck()}}
+  stop();applyCfg();saveSoon();toast('设置已保存');
+ }}]);
+ $('cBits').value=c.bits;$('cWrapV').value=c.wrapV?'1':'0';$('cWrapP').value=c.wrapP?'1':'0';$('cEof').value=c.eof;$('cFs').value=c.fs;
+ if(D){
+  $('cBack').value=c.backend;$('cOut').value=c.outLoc;
+  $('cCcB').onclick=async()=>{const p=await D.browseCc();if(p)$('cCc').value=p};
+  $('cCcT').onclick=async()=>{$('cCcI').textContent='正在检测…';const r=await D.detect($('cCc').value.trim());$('cCcI').textContent=r.ok?'找到 '+r.line+'（'+r.cc+'）':'没有找到可用的 gcc'+(r.bfc?'':'；bfc.exe 也缺失')};
+ }
+}
+function applyCfg(){
+ const c=S.cfg;c.lh=Math.round(c.fs*1.6);
+ document.documentElement.style.setProperty('--fs',c.fs+'px');document.documentElement.style.setProperty('--lh',c.lh+'px');
+ $('eofLbl').textContent={ask:'在终端询问',0:'返回 0','-1':'返回 -1',keep:'保持不变'}[c.eof];
+ analyze();hlDirty=gutDirty=true;schedule();
+}
+$('setBtn').onclick=setDlg;
+function helpDlg(){
+ const K=[['Ctrl + Enter / F8','运行，暂停时继续'],['F10','单步执行'],['F11','跳过当前循环'],['Ctrl + F10','运行到光标处'],['F6','暂停'],['Shift + F5','停止'],['F9','在光标行切换断点'],...(D?[['Ctrl + N','新建文件'],['Ctrl + O','打开文件'],['Ctrl + S','保存到磁盘'],['Ctrl + Shift + S','另存为'],['F7','用 bfc 编译为 EXE'],['Ctrl + F5','编译并运行'],['Ctrl + Shift + F5','编译并在新控制台运行']]:[['Ctrl + S','保存（自动保存到本浏览器）']]),['Ctrl + D（在终端输入时）','发送 EOF（0）']];
+ const C=[['+','当前单元加 1'],['-','当前单元减 1'],['>','指针右移'],['<','指针左移'],['.','输出当前单元'],[',','读取一个输入到当前单元'],['[','若当前单元为 0，跳到对应 ] 之后'],[']','若当前单元非 0，跳回对应 [']];
+ modal('帮助',`<h3>八个指令</h3><div class="cmdg">${C.map(([k,v])=>`<div><code class="${clsOf(k)}">${esc(k)}</code><span>${v}</span></div>`).join('')}</div>
+ <p style="color:var(--mut);font-size:14px;margin:0">其余字符都是注释。开启设置里的选项后，<code class="c-h">#</code> 会让程序在此处暂停。</p>
+ <h3>快捷键</h3><table class="kt">${K.map(([k,v])=>`<tr><td>${k.split(' / ').map(x=>x.split(' + ').map(y=>`<kbd>${esc(y)}</kbd>`).join(' + ')).join(' / ')}</td><td>${v}</td></tr>`).join('')}</table>
+ <h3>调试</h3><p style="margin:0;font-size:14px">点击行号设置断点；暂停时点击内存单元可以直接修改它的值。${D?'未保存到磁盘的文件也会自动保留，下次打开时恢复。':'代码、文件和设置都保存在本浏览器中。'}</p>
+ ${D?`<h3>bfc 编译器</h3><p style="margin:0;font-size:14px">编译出的 EXE 使用 8 位回绕单元、约 400 万格纸带，读到输入末尾时保持单元不变，并会忽略输入里的 \r。这和解释器的设置可能不同。编译需要电脑上装有 gcc（MinGW-w64）。</p>`:''}`,[{t:'好的',pri:1}]);
+}
+$('helpBtn').onclick=helpDlg;
+
+/* ---------- helpers ---------- */
+let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
+function msg(t,bad){const e=$('stMsg');e.textContent=t;e.className=bad?'bad':''}
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('无法访问剪贴板，请手动复制')}}
+$('inp').addEventListener('input',()=>{S.input=$('inp').value;saveSoon()});
+
+document.addEventListener('keydown',e=>{
+ const k=e.key,c=e.ctrlKey||e.metaKey;
+ if(e.key==='Escape'){if($('modal').classList.contains('on'))closeModal();closePops();return}
+ if($('modal').classList.contains('on'))return;
+ if(c&&k==='Enter'){e.preventDefault();doRun()}
+ else if(k==='F8'){e.preventDefault();doRun()}
+ else if(k==='F10'&&c){e.preventDefault();doCursor()}
+ else if(k==='F10'){e.preventDefault();doStep()}
+ else if(k==='F11'){e.preventDefault();doOver()}
+ else if(k==='F6'){e.preventDefault();doPause()}
+ else if(k==='F5'&&e.shiftKey&&!c){e.preventDefault();stop();renderState()}
+ else if(k==='F9'){e.preventDefault();toggleBp(src.value.slice(0,src.selectionStart).split('\n').length-1)}
+ else if(c&&(k==='s'||k==='S')){e.preventDefault();if(D)saveFile(e.shiftKey);else{save();toast('已保存到本浏览器')}}
+ else if(D&&c&&k===','){e.preventDefault();setDlg()}
+ else if(k==='F1'){e.preventDefault();helpDlg()}
+ else if(D&&k==='F7'){e.preventDefault();compile('exe')}
+ else if(D&&k==='F5'&&c){e.preventDefault();compile(e.shiftKey?'console':'run')}
+ else if(c&&(k==='o'||k==='O')){e.preventDefault();openFiles()}
+ else if(D&&c&&(k==='n'||k==='N')){e.preventDefault();newFile()}
+});
+
+/* ---------- desktop (Electron) ---------- */
+let nat=null,ccInfo=null,natT0=0,early=null;
+function ccText(){if(!ccInfo)return '尚未检测';return ccInfo.ok?'当前使用 '+ccInfo.line+'（'+ccInfo.cc+'）':'没有找到可用的 gcc'}
+async function ccCheck(){
+ if(!D)return null;const el=$('stCc');el.textContent='正在检测 gcc…';el.className='desk';
+ try{ccInfo=await D.detect(S.cfg.cc||'')}catch(e){ccInfo={ok:false}}
+ el.textContent=!ccInfo.bfc?'bfc.exe 缺失':ccInfo.ok?'bfc · gcc '+(ccInfo.version||''):'bfc · 未找到 gcc';
+ el.className='desk '+(ccInfo.ok&&ccInfo.bfc?'okb':'bad');
+ return ccInfo;
+}
+$('bComp').onclick=()=>compile('exe');$('bCompRun').onclick=()=>compile('run');
+if(D)$('stCc').onclick=()=>{if(ccInfo&&!ccInfo.ok)gccHelp();else setDlg()};
+function gccHelp(){
+ modal('需要 gcc 才能编译',`<p style="margin-top:0">bfc 会把 BrainFuck 翻译成 x86-64 汇编，再调用 gcc 汇编和链接成 EXE。这台电脑上没有找到 gcc。</p>
+ <div class="note"><b>安装方法（任选一种）</b><br>
+ 1. 用 winget 安装 WinLibs：在终端运行 <code>winget install BrechtSanders.WinLibs.POSIX.UCRT</code><br>
+ 2. 安装 <a href="https://www.msys2.org/">MSYS2</a>，然后运行 <code>pacman -S mingw-w64-ucrt-x86_64-gcc</code><br>
+ 3. 从 <a href="https://winlibs.com/">winlibs.com</a> 下载压缩包并解压</div>
+ <p>安装后重新检测即可。如果 gcc 不在 PATH 里，可以在设置中直接指定 <code>gcc.exe</code> 的位置。解释器调试不受影响。</p>`,
+ [{t:'在设置中指定',fn:()=>{setTimeout(setDlg,0)}},{t:'重新检测',pri:1,fn:()=>{ccCheck().then(r=>toast(r&&r.ok?'已找到 gcc '+r.version:'仍未找到 gcc'));}}]);
+}
+async function openFiles(){
+ if(!D){$('fileIn').click();return}
+ const list=await D.open();if(!list)return;openList(list);
+}
+function openList(list){
+ for(const x of list){
+  if(x.error){toast('无法打开：'+x.error);continue}
+  const ex=S.files.find(f=>f.path&&f.path.toLowerCase()===x.path.toLowerCase());
+  if(ex){openFile(ex.id);continue}
+  // replace a pristine empty untitled file
+  const f=cf();if(f&&!f.path&&!f.code.trim()&&S.files.length===1)S.files=[];
+  newFile(x.name,x.code,x.path);
+ }
+}
+async function saveFile(as){
+ const f=cf();let r;
+ try{r=(f.path&&!as)?await D.save({path:f.path,code:f.code}):await D.saveAs({name:f.name,code:f.code,path:f.path||''})}catch(e){r={error:String(e)}}
+ if(!r)return false;
+ if(r.error){toast('保存失败：'+r.error);return false}
+ f.path=r.path;f.name=r.name;f.saved=f.code;renderTabs();saveSoon();toast('已保存到 '+r.path);return true;
+}
+function lnk(text,fn){const b=document.createElement('button');b.className='lnk';b.textContent=text;b.onclick=fn;term.appendChild(b);term.appendChild(document.createTextNode('\n'))}
+function echoIn(v){const sp=document.createElement('span');sp.style.color='#9fd';sp.textContent=v+'\n';term.appendChild(sp);outTxt+=v+'\n';const T=$('term');T.scrollTop=T.scrollHeight}
+async function compile(kind){
+ if(!D||busyM())return;
+ const prog=analyze();
+ if(prog.errors.length){const e=prog.errors[0];msg('第 '+src.value.slice(0,e.pos).split('\n').length+' 行：'+e.msg,true);toast('请先修正括号错误');return}
+ const emit=kind==='asm'||kind==='c';
+ if(!ccInfo)await ccCheck();
+ if(!ccInfo.bfc){toast('找不到 bfc.exe，请重新安装');return}
+ if(!emit&&!ccInfo.ok){await ccCheck();if(!ccInfo.ok){gccHelp();return}}
+ stop();const f=cf();
+ let out=null;
+ if(kind==='exe'){out=await D.chooseExe({srcPath:f.path||'',name:f.name,ask:S.cfg.outLoc==='ask'||!f.path});if(!out)return}
+ if(!emit){term.innerHTML='';outTxt='';rawOut=[]}
+ setMode('compiling');msg('正在用 bfc 编译…');
+ let r;
+ try{r=await D.compile({code:src.value,name:f.name,backend:kind==='c'?'c':kind==='asm'?'asm':S.cfg.backend,emit,out,cc:ccInfo.ok?ccInfo.cc:''})}
+ catch(e){r={ok:false,log:String(e)}}
+ setMode('idle');
+ if(!r.ok){msg('编译失败',true);if(emit)modal('编译失败',`<pre>${esc(r.log||'未知错误')}</pre>`,[{t:'关闭',pri:1}]);else sysLine('编译失败：\n'+(r.log||'未知错误').trim(),'err');return}
+ msg('编译完成，用时 '+fmtT(r.ms));
+ if(emit){
+  const lang=kind==='c'?'C':'汇编';
+  modal('bfc 生成的'+lang+'代码',`<p style="margin:0;color:var(--mut);font-size:14px">${r.text.split('\n').length.toLocaleString()} 行，用时 ${fmtT(r.ms)}</p><pre id="emOut"></pre>`,
+   [{t:'另存为',fn:()=>{D.saveText({name:f.name.replace(/\.[^.]*$/,'')+(kind==='c'?'.c':'.s'),text:r.text}).then(x=>x&&x.path&&toast('已保存到 '+x.path));return false}},{t:'复制',pri:1,fn:()=>{copy(r.text,'已复制');return false}}]);
+  $('emOut').textContent=r.text.length>400000?r.text.slice(0,400000)+'\n… 已截断，完整内容请另存为文件':r.text;
+  return;
+ }
+ if(kind==='exe'){
+  sysLine(`编译成功：${r.exe}\n大小 ${(r.size/1024).toFixed(1)} KB，用时 ${fmtT(r.ms)}`);
+  lnk('在文件夹中显示',()=>D.showItem(r.exe));lnk('运行这个 EXE',()=>runNative(r.exe));lnk('在新控制台运行',()=>D.console(r.exe));
+  toast('编译成功');return;
+ }
+ if(kind==='console'){sysLine(`编译完成（${fmtT(r.ms)}），已在新控制台窗口中运行`);D.console(r.exe);return}
+ sysLine(`编译完成（${fmtT(r.ms)}），开始运行`);runNative(r.exe);
+}
+async function runNative(exe){
+ if(busyM())return;
+ decoder=new TextDecoder('utf-8');
+ const closeIn=S.cfg.eof!=='ask';
+ const input=[...enc.encode($('inp').value)];
+ early=[];natT0=performance.now();
+ const r=await D.run({exe,input,closeStdin:closeIn});
+ if(!r||r.error){sysLine('无法运行：'+(r&&r.error),'err');early=null;return}
+ nat={id:r.id};setMode('native');
+ sysLine(closeIn?'— 原生程序运行中 —':'— 原生程序运行中：可在下方输入，Ctrl+D 结束输入 —');
+ // events that arrived before the process id was known
+ const q=early;early=null;for(const [k,d] of q)if(d.id===r.id)(k==='d'?natData:natExit)(d);
+}
+if(D){
+ D.onData(d=>{if(early){early.push(['d',d]);return}natData(d)});
+ D.onExit(d=>{if(early){early.push(['x',d]);return}natExit(d)});
+}
+function natData(d){if(!nat||d.id!==nat.id)return;const u=new Uint8Array(d.chunk);const txt=decoder.decode(u,{stream:true});for(const v of u)rawOut.push(v);if(rawOut.length>200000)rawOut=rawOut.slice(-100000);outTxt+=txt;if(outFmt==='txt')term.insertAdjacentText('beforeend',txt);else renderHex();const T=$('term');T.scrollTop=T.scrollHeight}
+function natExit(d){if(!nat||d.id!==nat.id)return;const tail=decoder.decode();if(tail){outTxt+=tail;term.insertAdjacentText('beforeend',tail)}nat=null;
+  const tm=fmtT(performance.now()-natT0);
+  if(d.killed)sysLine('— 已停止 —');else sysLine(`— 程序结束：退出代码 ${d.code}，用时 ${tm} —`,d.code?'err':'sys');
+  setMode('done');msg(d.killed?'已停止':'EXE 运行结束');}
+if(D){
+ D.onMenu(c=>{
+  const A={new:()=>newFile(),open:openFiles,save:()=>saveFile(false),saveAs:()=>saveFile(true),run:doRun,step:doStep,over:doOver,cursor:doCursor,pause:doPause,stop:()=>{stop();renderState()},
+   compile:()=>compile('exe'),compileRun:()=>compile('run'),console:()=>compile('console'),asm:()=>compile('asm'),csrc:()=>compile('c'),settings:setDlg,help:helpDlg,about:aboutDlg,
+   gen:genDlg,fmt:()=>rewrite(BF.format),min:()=>rewrite(BF.minify),exp:expDlg,bp:()=>toggleBp(src.value.slice(0,src.selectionStart).split('\n').length-1)};
+  if($('modal').classList.contains('on')&&!['help','about'].includes(c))closeModal();
+  A[c]&&A[c]();
+ });
+ D.onOpenFiles(openList);
+}
+function aboutDlg(){
+ const v=D?D.versions:{};
+ modal('关于 BrainFuck IDE',`<p style="margin-top:0">一个带调试器的 BrainFuck 集成开发环境，内置解释器，并集成 bfc 优化编译器，可以把程序编译成原生 Windows EXE。</p>
+ <table class="kt"><tr><td>版本</td><td>${esc(v.app||'')}</td></tr><tr><td>${esc(v.shellName||'Electron')}</td><td>${esc(v.shellVersion||v.electron||'')}</td></tr><tr><td>编译器</td><td>${esc(ccInfo&&ccInfo.ok?ccInfo.line:'未检测到 gcc')}</td></tr></table>`,[{t:'好的',pri:1}]);
+}
+// drag & drop files
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',async e=>{
+ if(!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();
+ const list=[];for(const f of e.dataTransfer.files){const p=D?D.pathFor(f):'';list.push({name:f.name,code:await f.text(),path:p||''})}
+ for(const x of list){if(x.path)openList([x]);else newFile(x.name,x.code)}
+});
+
+/* ---------- boot ---------- */
+function boot(data){
+ let d=data&&data.files?data:null;
+ if(!d){try{d=JSON.parse(localStorage.getItem('bfide.v1')||'null')}catch(e){}}
+ if(d&&d.files&&d.files.length){S={...S,...d,cfg:{...DEF_CFG,...d.cfg}}}
+ else{
+  S.files=[{id:uid(),name:'hello.bf',code:EX[0].c,bp:[7]},{id:uid(),name:'triangle.bf',code:EX[6].c,bp:[]}];
+  S.cur=S.files[0].id;S.input='';
+ }
+ if(!S.files.find(f=>f.id===S.cur))S.cur=S.files[0].id;
+ $('inp').value=S.input||'';
+ applyCfg();renderTabs();loadEditor();setMode('idle');
+ // open mid-use: run first file to show output and memory
+ if(!d){doRun()}
+ if(D){ccCheck();D.ready()}
+}
+window.claude?.hot?.snapshot(()=>({files:S.files,cur:S.cur,cfg:S.cfg,input:S.input}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??null);
+addEventListener('beforeunload',save);
+}
+</script>
+</body>
+</html>
